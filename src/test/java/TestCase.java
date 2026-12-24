@@ -4,17 +4,16 @@
  * Programmed by Naohide Sano
  */
 
-package vavi.apps.np2kai2;
-
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
+import vavi.apps.np2kai2.Main;
 import vavi.util.properties.annotation.Property;
 import vavi.util.properties.annotation.PropsEntity;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIf;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 
 /**
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.condition.EnabledIf;
  * @author <a href="mailto:umjammer@gmail.com">Naohide Sano</a> (nsano)
  * @version 0.00 2026-12-24 nsano initial version <br>
  */
-@EnabledIf("localPropertiesExists")
 @PropsEntity(url = "file:local.properties")
 class TestCase {
 
@@ -42,8 +40,8 @@ class TestCase {
     }
 
     @Test
-    //@EnabledIfSystemProperty(named = "vavi.test", matches = "ide")
+    @EnabledIfSystemProperty(named = "vavi.test", matches = "ide")
     void test1() throws Exception {
-        System.err.println("Hello World!");
+        Main.main(new String[] {});
     }
 }
