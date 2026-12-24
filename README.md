@@ -27,6 +27,21 @@ $ java -jar target/vavi-apps-np2kai2-0.0.1-SNAPSHOT.jar "Ys II.d88"
  * configuration, roms and `default.ttf` are read from `~/.config/sdlnp21kai/` (`$XDG_CONFIG_HOME/sdlnp21kai/`), the same files as the original uses.
    the configuration is written at exit.
 
+### host drive
+
+A folder of the host appears as a drive of the guest. Settings in `np21kai.cfg` (`[NekoProject21kai]`):
+
+| key        | description                                                          |
+|------------|----------------------------------------------------------------------|
+| `use_hdrv` | `true`: enable                                                       |
+| `hdrvroot` | the folder                                                           |
+| `hdrv_acc` | sum of 1: read, 2: write, 4: delete                                  |
+| `usehdrvn` | `true`: also enable the interface for Windows NT guests              |
+
+Each guest needs its driver, found in the original's [np2tool](https://github.com/MERSEUS12/NP2kai-v2/tree/main/np2tool):
+DOS `HOSTDRV.COM`, Windows 9x `hostdrv9x/`, Windows NT `hostdrvnt/`.
+DOS is tested with a real installation. The Windows interfaces are tested only with a program that speaks the drivers' protocol, not with a real Windows.
+
 ### system properties
 
 | property             | default  | description                                              |
@@ -46,13 +61,15 @@ $ java -jar target/vavi-apps-np2kai2-0.0.1-SNAPSHOT.jar "Ys II.d88"
  * `vavi.apps.np2kai2.**` ... translated 1:1 from C/C++, one class for one source file, functions keep their names
  * `vavi.apps.np2kai2.struct` ... offsets of the C structures
  * `vavi.apps.np2kai2.rt` ... runtime: memory (one `byte[]`, a pointer is an `int`), libc, SDL (swing, sound), MIDI
+ * [tools/translator](tools/translator) ... the translator which generated all but `Main` and `rt` (except `rt.Fn`), and the patch for the original
 
 Different from the original
 
  * the display of the accelerator boards (Cirrus CL-GD54xx, GA-1280A) works, the original draws them only on Windows/GTK
+ * the host drive for Windows 9x/NT guests works on any os, the original has it only in the Windows version
  * letters in the menu are aligned to the base line
 
-Not ported: libcdio (cd images are read by the original's own readers), TAP network, joystick, host drive for Windows 9x/NT guests,
+Not ported: libcdio (cd images are read by the original's own readers), TAP network, joystick,
 npdisp, native plug-ins, and windows/tools of the Windows, GTK and wx front ends.
 
 ## References
@@ -60,11 +77,11 @@ npdisp, native plug-ins, and windows/tools of the Windows, GTK and wx front ends
  * https://github.com/MERSEUS12/NP2kai-v2 (1d3c962)
  * https://github.com/AZO234/NP2kai
 
-## License
+### License
 
 MIT, derived from Neko Project II and its descendants. Parts have their own licenses (fmgen, ymfm, SoftFloat, ...), see [licenses/np2kai](licenses/np2kai).
 GPL parts of the original (DOSBox FPU, MAME OPL3) are not used.
 
 ## TODO
 
- * joystick
+ * joystick, TAP networking, libcdio

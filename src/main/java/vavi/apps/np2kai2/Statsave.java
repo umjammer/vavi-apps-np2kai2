@@ -17,6 +17,8 @@ import vavi.apps.np2kai2.fdd.Fdd_mtr;
 import vavi.apps.np2kai2.fdd.Sxsi;
 import vavi.apps.np2kai2.fdd.Sxsi_h;
 import vavi.apps.np2kai2.generic.Hostdrv;
+import vavi.apps.np2kai2.generic.Hostdrv9x;
+import vavi.apps.np2kai2.generic.Hostdrvnt;
 import vavi.apps.np2kai2.i386c.Cpumem;
 import vavi.apps.np2kai2.i386c.ia32.Ia32;
 import vavi.apps.np2kai2.i386c.ia32.Interface;
@@ -1299,7 +1301,7 @@ public final class Statsave {
         Cirrus_vga.pc98_cirrus_vga_save();
         ret = Statsave_h.STATFLAG_SUCCESS;
         tbl = Statsave_tbl.np2tbl;
-        tblterm = tbl + 65 * SFENTRY.SIZEOF;
+        tblterm = tbl + 67 * SFENTRY.SIZEOF;
         while (tbl < tblterm) {
             ret |= statflag_createsection(sffh, tbl);
             switch (ldu16(tbl + SFENTRY.type) & STATFLAG_MASK) {
@@ -1337,6 +1339,12 @@ public final class Statsave {
             case STATFLAG_HDRV:
                 ret |= Hostdrv.hostdrv_sfsave(sffh + _SFFILEH.sfh, tbl);
                 break;
+            case STATFLAG_HDRV9X:
+                ret |= Hostdrv9x.hostdrv9x_sfsave(sffh + _SFFILEH.sfh, tbl);
+                break;
+            case STATFLAG_HDRVNT:
+                ret |= Hostdrvnt.hostdrvNT_sfsave(sffh + _SFFILEH.sfh, tbl);
+                break;
             case STATFLAG_GA1280A:
                 ret |= Ga1280a.ga1280a_sfsave(sffh + _SFFILEH.sfh, tbl);
                 break;
@@ -1371,7 +1379,7 @@ public final class Statsave {
         while (done == 0 && ret != Statsave_h.STATFLAG_FAILURE) {
             ret |= statflag_readsection(sffh);
             tbl = Statsave_tbl.np2tbl;
-            tblterm = tbl + 65 * SFENTRY.SIZEOF;
+            tblterm = tbl + 67 * SFENTRY.SIZEOF;
             while (tbl < tblterm) {
                 if (Libc.memcmp(sffh + _SFFILEH.sfh + _STFLAGH.hdr + NP2FENT.index, tbl + SFENTRY.index, 10) == 0) {
                     break;
@@ -1398,6 +1406,12 @@ public final class Statsave {
                     ret |= flagcheck_veronly(sffh + _SFFILEH.sfh, tbl);
                     break;
                 case STATFLAG_HDRV:
+                    ret |= flagcheck_veronly(sffh + _SFFILEH.sfh, tbl);
+                    break;
+                case STATFLAG_HDRV9X:
+                    ret |= flagcheck_veronly(sffh + _SFFILEH.sfh, tbl);
+                    break;
+                case STATFLAG_HDRVNT:
                     ret |= flagcheck_veronly(sffh + _SFFILEH.sfh, tbl);
                     break;
                 case STATFLAG_GA1280A:
@@ -1470,7 +1484,7 @@ public final class Statsave {
         while (done == 0 && ret != Statsave_h.STATFLAG_FAILURE) {
             ret |= statflag_readsection(sffh);
             tbl = Statsave_tbl.np2tbl + 1 * SFENTRY.SIZEOF;
-            tblterm = Statsave_tbl.np2tbl + 65 * SFENTRY.SIZEOF;
+            tblterm = Statsave_tbl.np2tbl + 67 * SFENTRY.SIZEOF;
             while (tbl < tblterm) {
                 if (Libc.memcmp(sffh + _SFFILEH.sfh + _STFLAGH.hdr + NP2FENT.index, tbl + SFENTRY.index, 10) == 0) {
                     break;
@@ -1514,6 +1528,12 @@ public final class Statsave {
                     break;
                 case STATFLAG_HDRV:
                     ret |= Hostdrv.hostdrv_sfload(sffh + _SFFILEH.sfh, tbl);
+                    break;
+                case STATFLAG_HDRV9X:
+                    ret |= Hostdrv9x.hostdrv9x_sfload(sffh + _SFFILEH.sfh, tbl);
+                    break;
+                case STATFLAG_HDRVNT:
+                    ret |= Hostdrvnt.hostdrvNT_sfload(sffh + _SFFILEH.sfh, tbl);
                     break;
                 case STATFLAG_GA1280A:
                     ret |= Ga1280a.ga1280a_sfload(sffh + _SFFILEH.sfh, tbl);

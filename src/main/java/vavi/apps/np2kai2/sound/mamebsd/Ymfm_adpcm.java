@@ -230,6 +230,7 @@ public final class Ymfm_adpcm {
      * keyonoff - signal key on/off
      */
     public static void adpcm_a_channel_keyonoff(int this_, int on) {
+        final int fp = enter(32);
         // QUESTION: repeated key ons restart the sample?
         st32(this_ + adpcm_a_channel.m_playing, on);
         if (ld32(this_ + adpcm_a_channel.m_playing) != 0) {
@@ -240,9 +241,10 @@ public final class Ymfm_adpcm {
             st32(this_ + adpcm_a_channel.m_step_index, 0);
             // don't log masked channels
             if ((Ymfm_h.debug_GLOBAL_ADPCM_A_CHANNEL_MASK >>> ld32(this_ + adpcm_a_channel.m_choffs) & 1) != 0) {
-                Ymfm_h.debug_log_keyon_char_const_58_unsigned_int_const_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int(s_0, this_ + adpcm_a_channel.m_choffs, Ymfm_adpcm_h.adpcm_a_registers_ch_pan_left(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs)), Ymfm_adpcm_h.adpcm_a_registers_ch_pan_right(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs)), Ymfm_adpcm_h.adpcm_a_registers_ch_start(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs)), Ymfm_adpcm_h.adpcm_a_registers_ch_end(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs)), Ymfm_adpcm_h.adpcm_a_registers_ch_instrument_level(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs)));
+                Ymfm_h.debug_log_keyon_char_const_58_unsigned_int_const_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int(s_0, this_ + adpcm_a_channel.m_choffs, st32a(fp + 0, Ymfm_adpcm_h.adpcm_a_registers_ch_pan_left(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs))), st32a(fp + 4, Ymfm_adpcm_h.adpcm_a_registers_ch_pan_right(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs))), st32a(fp + 8, Ymfm_adpcm_h.adpcm_a_registers_ch_start(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs))), st32a(fp + 12, Ymfm_adpcm_h.adpcm_a_registers_ch_end(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs))), st32a(fp + 16, Ymfm_adpcm_h.adpcm_a_registers_ch_instrument_level(ld32(this_ + adpcm_a_channel.m_regs), ld32(this_ + adpcm_a_channel.m_choffs))));
             }
         }
+        leave(fp + 32);
     }
 
     /**
@@ -560,6 +562,7 @@ public final class Ymfm_adpcm {
      * write - handle special register writes
      */
     public static void adpcm_b_channel_write(int this_, int regnum, int value) {
+        final int fp = enter(64);
         int t1_ = 0;
         // register 0 can do a reset; also use writes here to reset the
         // dummy read counter
@@ -568,7 +571,7 @@ public final class Ymfm_adpcm {
                 adpcm_b_channel_load_start(this_);
                 // don't log masked channels
                 if ((Ymfm_h.debug_GLOBAL_ADPCM_B_CHANNEL_MASK & 1) != 0) {
-                    Ymfm_h.debug_log_keyon_char_const_128_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int(s_3, Ymfm_adpcm_h.adpcm_b_registers_repeat(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_speaker(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_pan_left(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_pan_right(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_dac_enable(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_dram_8bit(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_rom_ram(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_external(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_record(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_start(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_end(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_prescale(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_delta_n(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_level(ld32(this_ + adpcm_b_channel.m_regs)), Ymfm_adpcm_h.adpcm_b_registers_limit(ld32(this_ + adpcm_b_channel.m_regs)));
+                    Ymfm_h.debug_log_keyon_char_const_128_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int(s_3, st32a(fp + 0, Ymfm_adpcm_h.adpcm_b_registers_repeat(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 4, Ymfm_adpcm_h.adpcm_b_registers_speaker(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 8, Ymfm_adpcm_h.adpcm_b_registers_pan_left(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 12, Ymfm_adpcm_h.adpcm_b_registers_pan_right(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 16, Ymfm_adpcm_h.adpcm_b_registers_dac_enable(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 20, Ymfm_adpcm_h.adpcm_b_registers_dram_8bit(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 24, Ymfm_adpcm_h.adpcm_b_registers_rom_ram(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 28, Ymfm_adpcm_h.adpcm_b_registers_external(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 32, Ymfm_adpcm_h.adpcm_b_registers_record(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 36, Ymfm_adpcm_h.adpcm_b_registers_start(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 40, Ymfm_adpcm_h.adpcm_b_registers_end(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 44, Ymfm_adpcm_h.adpcm_b_registers_prescale(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 48, Ymfm_adpcm_h.adpcm_b_registers_delta_n(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 52, Ymfm_adpcm_h.adpcm_b_registers_level(ld32(this_ + adpcm_b_channel.m_regs))), st32a(fp + 56, Ymfm_adpcm_h.adpcm_b_registers_limit(ld32(this_ + adpcm_b_channel.m_regs))));
                 }
             } else {
                 st32(this_ + adpcm_b_channel.m_status, ld32(this_ + adpcm_b_channel.m_status) & ~Ymfm_adpcm_h.adpcm_b_channel_STATUS_EOS);
@@ -599,6 +602,7 @@ public final class Ymfm_adpcm {
                 }
             }
         }
+        leave(fp + 64);
     }
 
     /**

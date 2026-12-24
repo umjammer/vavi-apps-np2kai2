@@ -1,0 +1,1245 @@
+diff --git a/bios/bios18.c b/bios/bios18.c
+index bbc3fa4..8780026 100644
+--- a/bios/bios18.c
++++ b/bios/bios18.c
+@@ -1306,7 +1306,7 @@ void bios0x18(void) {
+  			break;
+ 
+ 		case 0x43:						// ÔøΩpÔøΩÔøΩÔøΩbÔøΩgÔøΩÃê›íÔøΩ
+-			MEMR_READS(CPU_DS, CPU_BX + offsetof(UCWTBL, GBCPC), tmp.col, 4);
++			MEMR_READS(CPU_DS, CPU_BX + (UINT)(SIZET)&(((UCWTBL *)0)->GBCPC), tmp.col, 4);
+ 			for (i=0; i<4; i++) {
+ 				gdc_setdegitalpal(6 - (i*2), (REG8)(tmp.col[i] >> 4));
+ 				gdc_setdegitalpal(7 - (i*2), (REG8)(tmp.col[i] & 15));
+diff --git a/compiler_base.h b/compiler_base.h
+index 31feb38..3541a66 100644
+--- a/compiler_base.h
++++ b/compiler_base.h
+@@ -330,6 +330,10 @@ typedef union {
+     UINT32 LowPart;
+     SINT32 HighPart;
+   } u;
++  struct {
++    UINT32 LowPart;
++    SINT32 HighPart;
++  };
+   SINT64 QuadPart;
+ } LARGE_INTEGER;
+ #endif
+diff --git a/generic/hostdrv9x.c b/generic/hostdrv9x.c
+index 5bd2bdc..09d73ad 100644
+--- a/generic/hostdrv9x.c
++++ b/generic/hostdrv9x.c
+@@ -634,7 +634,10 @@ static UINT16 h9x_path_from_parsed(UINT32 ppath, WCHAR *dst, int allowWildcard)
+ static int h9x_sfn_wtooem(const WCHAR *src, OEMCHAR *dst, UINT cchDst)
+ {
+ 	if (!src || !dst || cchDst == 0) return 0;
+-	return WideCharToMultiByte(CP_UTF8, 0, src, -1, dst, (int)cchDst, NULL, NULL) != 0;
++	if (WideCharToMultiByte(CP_UTF8, 0, src, -1, dst, (int)cchDst, NULL, NULL) == 0) return 0;
++	/* hostdrvs works on native paths */
++	for (; *dst; dst++) if (*dst == '\\') *dst = '/';
++	return 1;
+ }
+ 
+ static int h9x_sfn_oemtow(const OEMCHAR *src, WCHAR *dst, UINT cchDst)
+@@ -1470,7 +1473,7 @@ static UINT16 h9x_write_parsed_dir_path(UINT32 address, const WCHAR *path)
+ 		if (!chars || chars >= MAX_PATH)
+ 			return H9X_ERROR_FILENAME_EXCED_RANGE;
+ 		elen = 2 + chars * 2;
+-		if (total + elen + 2 > (UINT32)(4 + MAX_PATH * 2))
++		if (total + elen + 2 > (UINT32)(4 + H9X_MAX_PATH_LENGTH * 2))
+ 			return H9X_ERROR_FILENAME_EXCED_RANGE;
+ 		prefix = total;
+ 		total += elen;
+@@ -1957,7 +1960,7 @@ static UINT16 h9x_write_parsed_path(UINT32 address, const WCHAR *path)
+ 	int haveElement = 0;
+ 
+ 	if (!address || !path) return H9X_ERROR_INVALID_PARAMETER;
+-	if (wcslen(path) >= MAX_PATH) return H9X_ERROR_FILENAME_EXCED_RANGE;
++	if (wcslen(path) >= H9X_MAX_PATH_LENGTH) return H9X_ERROR_FILENAME_EXCED_RANGE;
+ 	wcscpy(copy, path);
+ 
+ 	element = copy;
+@@ -2056,8 +2059,8 @@ static void h9x_fill_find_data(UINT32 address, const WIN32_FIND_DATAW *fd, NP2HO
+ 	h9x_w32(address, 32, out.nFileSizeLow);
+ 	h9x_w32(address, 36, 0);
+ 	h9x_w32(address, 40, 0);
+-	h9x_write_unicode_fixed(address + 44, out.cFileName, MAX_PATH);
+-	h9x_write_unicode_fixed(address + 44 + MAX_PATH * 2, out.cAlternateFileName, 14);
++	h9x_write_unicode_fixed(address + 44, out.cFileName, H9X_MAX_PATH_LENGTH);
++	h9x_write_unicode_fixed(address + 44 + H9X_MAX_PATH_LENGTH * 2, out.cAlternateFileName, 14);
+ }
+ 
+ static int h9x_is_83_char(WCHAR c)
+diff --git a/generic/hostdrv9xdef.h b/generic/hostdrv9xdef.h
+index 8ee6961..5d2475a 100644
+--- a/generic/hostdrv9xdef.h
++++ b/generic/hostdrv9xdef.h
+@@ -194,7 +194,7 @@
+ #define H9X_FS_UNICODE_STORED_ON_DISK   0x00000004UL
+ #define H9X_FS_VOL_SUPPORTS_LONG_NAMES  0x00004000UL
+ #define H9X_MAX_COMPONENT_LENGTH        255
+-#define H9X_MAX_PATH_LENGTH             MAX_PATH
++#define H9X_MAX_PATH_LENGTH             260
+ #define H9X_CACHE_BLOCK_SIZE            4096
+ 
+ #define H9X_FILE_ATTRIBUTE_READONLY  0x01
+diff --git a/generic/hostdrvnt.c b/generic/hostdrvnt.c
+index 5e6180c..ecae592 100644
+--- a/generic/hostdrvnt.c
++++ b/generic/hostdrvnt.c
+@@ -270,7 +270,17 @@ void hostdrvNT_updateHDrvRoot(void)
+ 		}
+ 	}
+ 	else {
++#if defined(WIN32) || defined(_WIN32)
+ 		file_cpyname(cfghdrvroot, np2cfg.hdrvroot, NELEMENTS(cfghdrvroot));
++#else
++		/* paths are compared with '\' separators */
++		slen = GetFullPathName(np2cfg.hdrvroot, MAX_PATH, cfghdrvroot, NULL);
++		if (slen <= 0 || slen >= MAX_PATH) {
++			s_hdrvRoot[0] = '\0';
++			s_hdrvAcc = 0;
++			return;
++		}
++#endif
+ 	}
+ 
+ 	// ÉpÉXí∑Ç≥Ç™êßå¿ÉIÅ[ÉoÅ[Ç»ÇÁÉGÉâÅ[
+@@ -309,8 +319,11 @@ void hostdrvNT_updateHDrvRoot(void)
+ #if !defined(WIN32) && !defined(_WIN32)
+ static int hostdrvNT_sfn_wtooem(const WCHAR *src, OEMCHAR *dst, UINT cchDst)
+ {
+-	return src && dst && cchDst &&
+-		WideCharToMultiByte(CP_UTF8, 0, src, -1, dst, (int)cchDst, NULL, NULL) != 0;
++	if (!src || !dst || !cchDst ||
++		WideCharToMultiByte(CP_UTF8, 0, src, -1, dst, (int)cchDst, NULL, NULL) == 0) return 0;
++	/* hostdrvs works on native paths */
++	for (; *dst; dst++) if (*dst == '\\') *dst = '/';
++	return 1;
+ }
+ static int hostdrvNT_sfn_oemtow(const OEMCHAR *src, WCHAR *dst, UINT cchDst)
+ {
+@@ -1237,7 +1250,8 @@ static void hostdrvNT_notifyChange(WCHAR* changedHostFileName, UINT32 action, UI
+ 
+ 				// ÉtÉ@ÉCÉãñºÇÉZÉbÉg
+ 				info.FileNameLength = wcslen(fileNamePart) * sizeof(WCHAR);
+-				wcscpy(info.FileName, fileNamePart);
++				if (info.FileNameLength < sizeof(info.FileName)) wcscpy(info.FileName, fileNamePart);
++				else { info.FileNameLength = 0; forceRequestEnumDir = 1; }
+ 
+ 				// XXX: éüÉGÉìÉgÉäÇÕégÇÌÇ»Ç¢Ç±Ç∆Ç…Ç∑ÇÈ
+ 				info.NextEntryOffset = 0;
+@@ -1250,6 +1264,7 @@ static void hostdrvNT_notifyChange(WCHAR* changedHostFileName, UINT32 action, UI
+ 				}
+ 				else
+ 				{
++					if (length > sizeof(info)) length = sizeof(info);
+ 					cpu_kmemorywrite_d(irpStatusAddr, NP2_STATUS_NOTIFY_ENUM_DIR);
+ 				}
+ 				hostdrvNT_memwrite(irpOutBufferAddr, &info, length);
+@@ -1309,7 +1324,7 @@ static int hostdrvNT_getOneEntry(NP2HOSTDRVNT_FILEINFO* fi, NP2_FILE_BOTH_DIR_IN
+ 	// í∑Ç∑Ç¨ÇÈÉtÉ@ÉCÉãñºÇÕãëî€ÅBÉãÅ[ÉgÇ»ÇÁ.Ç∆..ÇÕóÒãìèúäO
+ 	while (1)
+ 	{
+-		if ((!fi->isRoot || wcscmp(findFileData.cFileName, HD_W(".")) != 0 && wcscmp(findFileData.cFileName, HD_W("..")) != 0) && wcslen(findFileData.cFileName) < MAX_PATH)
++		if ((!fi->isRoot || wcscmp(findFileData.cFileName, HD_W(".")) != 0 && wcscmp(findFileData.cFileName, HD_W("..")) != 0) && wcslen(findFileData.cFileName) < NP2_NT_MAX_PATH)
+ 		{
+ 			break;
+ 		}
+diff --git a/generic/hostdrvntdef.h b/generic/hostdrvntdef.h
+index 1550d4f..30d9c76 100644
+--- a/generic/hostdrvntdef.h
++++ b/generic/hostdrvntdef.h
+@@ -7,6 +7,9 @@
+ 
+ #if defined(SUPPORT_HOSTDRVNT)
+ 
++// MAX_PATH of the guest, the structures below are read by the guest
++#define NP2_NT_MAX_PATH 260
++
+ typedef enum
+ {
+ 	FileFsVolumeInformation = 1,
+@@ -418,7 +421,7 @@ typedef struct
+ 	UINT32 EaSize;
+ 	SINT8 ShortNameLength;
+ 	WCHAR ShortName[12];
+-	WCHAR FileName[MAX_PATH];
++	WCHAR FileName[NP2_NT_MAX_PATH];
+ } NP2_FILE_BOTH_DIR_INFORMATION;
+ typedef struct
+ {
+@@ -432,7 +435,7 @@ typedef struct
+ 	UINT64 AllocationSize;
+ 	UINT32 FileAttributes;
+ 	UINT32 FileNameLength;
+-	WCHAR FileName[MAX_PATH];
++	WCHAR FileName[NP2_NT_MAX_PATH];
+ } NP2_FILE_DIRECTORY_INFORMATION;
+ typedef struct
+ {
+@@ -495,7 +498,7 @@ typedef struct
+ typedef struct
+ {
+ 	UINT32 FileNameLength;
+-	WCHAR FileName[MAX_PATH];
++	WCHAR FileName[NP2_NT_MAX_PATH];
+ } NP2_FILE_NAME_INFORMATION_FIXED;
+ typedef struct
+ {
+@@ -506,7 +509,7 @@ typedef struct
+ 	ULONG NextEntryOffset;
+ 	ULONG FileIndex;
+ 	ULONG FileNameLength;
+-	WCHAR FileName[MAX_PATH];
++	WCHAR FileName[NP2_NT_MAX_PATH];
+ } NP2_FILE_NAMES_INFORMATION;
+ typedef struct
+ {
+@@ -524,7 +527,7 @@ typedef struct
+ 	UINT32 NextEntryOffset;
+ 	UINT32 Action;
+ 	UINT32 FileNameLength;
+-	WCHAR FileName[MAX_PATH];
++	WCHAR FileName[NP2_NT_MAX_PATH];
+ } NP2_FILE_NOTIFY_INFORMATION;
+ #pragma pack(pop)
+ #pragma pack(push, 1)
+diff --git a/generic/hostdrvwincompat.c b/generic/hostdrvwincompat.c
+index 373a9dc..b7aaf4d 100644
+--- a/generic/hostdrvwincompat.c
++++ b/generic/hostdrvwincompat.c
+@@ -629,7 +629,7 @@ BOOL GetFileAttributesExW(const WCHAR *path, int infoLevel, WIN32_FILE_ATTRIBUTE
+ 	if (!data || !hd_stat_path(path, resolved, sizeof(resolved), &st, &link)) return FALSE;
+ 	memset(data, 0, sizeof(*data));
+ 	data->dwFileAttributes = hd_attrs_from_stat(resolved, &st, link);
+-#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
++#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(NP2_STAT_BIRTHTIMESPEC)
+ 	hd_unix_to_filetime(st.st_birthtimespec.tv_sec, st.st_birthtimespec.tv_nsec, &data->ftCreationTime);
+ #else
+ 	hd_unix_to_filetime(st.st_mtime, 0, &data->ftCreationTime);
+diff --git a/generic/hostdrvwincompat.h b/generic/hostdrvwincompat.h
+index 0f8338a..de1c0f9 100644
+--- a/generic/hostdrvwincompat.h
++++ b/generic/hostdrvwincompat.h
+@@ -68,10 +68,7 @@ typedef struct {
+ 	DWORD dwHighDateTime;
+ } FILETIME;
+ 
+-typedef union {
+-	struct { DWORD LowPart; LONG HighPart; };
+-	int64_t QuadPart;
+-} LARGE_INTEGER;
++/* LARGE_INTEGER is in compiler_base.h */
+ 
+ typedef union {
+ 	struct { DWORD LowPart; DWORD HighPart; };
+diff --git a/generic/unasm.c b/generic/unasm.c
+index f6a985a..e02a983 100755
+--- a/generic/unasm.c
++++ b/generic/unasm.c
+@@ -229,11 +229,34 @@ opeana_st:
+ 			break;
+ 
+ 		case OP_EA:
+-			if (ope >= 0xc0) {
++		case OP_PEA:
++		case OP1_FEA:
++		case OP1_E2:
++		case OP1_E4:
++		case OP1_E8:
++		case OP1_ET:
++			if ((ope >= 0xc0) && ((type == OP_EA) || (type == OP_PEA) || (type == OP1_FEA))) {
+ 				p = set_reg(p, regtype + (ope & 7));
+ 				break;
+ 			}
+-opeana_ea:
++			if (type == OP_PEA) {
++				p = set_str(p, rstr.ptr[regtype >> 3]);
++			}
++			else if (type == OP1_FEA) {
++				p = set_str(p, "far ");
++			}
++			else if (type == OP1_E2) {
++				p = set_str(p, "word ptr ");
++			}
++			else if (type == OP1_E4) {
++				p = set_str(p, "dword ptr ");
++			}
++			else if (type == OP1_E8) {
++				p = set_str(p, "qword ptr ");
++			}
++			else if (type == OP1_ET) {
++				p = set_str(p, "tword ptr ");
++			}
+ 			f = (flag >> UAFLAG_SOR) & UAFLAG_SOMASK;
+ 			if (f) {
+ 				p[0] = rstr.reg[RSTR_SEG][f - 1][0];
+@@ -323,14 +346,6 @@ opeana_ea:
+ 			*p++ = ']';
+ 			break;
+ 
+-		case OP_PEA:
+-			if (ope >= 0xc0) {
+-				p = set_reg(p, regtype + (ope & 7));
+-				break;
+-			}
+-			p = set_str(p, rstr.ptr[regtype >> 3]);
+-			goto opeana_ea;
+-
+ 		case OP_REG:
+ 			p = set_reg(p, regtype + ((ope >> 3) & 7));
+ 			break;
+@@ -478,14 +493,6 @@ opeana_ea:
+ 			}
+ 			break;
+ 
+-		case OP1_FEA:
+-			if (ope >= 0xc0) {				// Êúâ„ÇäÂæó„Å™„ÅÑ„Åë„Å©
+-				p = set_reg(p, regtype + (ope & 7));
+-				break;
+-			}
+-			p = set_str(p, "far ");
+-			goto opeana_ea;
+-
+ 		case OP1_REx:
+ 			p = set_reg(p, (RSTR_32 << 3) + (ope & 7));
+ 			p[0] = ',';
+@@ -508,22 +515,6 @@ opeana_ea:
+ 			mnemonic = RSTR_MOV;
+ 			break;
+ 
+-		case OP1_E2:
+-			p = set_str(p, "word ptr ");
+-			goto opeana_ea;
+-
+-		case OP1_E4:
+-			p = set_str(p, "dword ptr ");
+-			goto opeana_ea;
+-
+-		case OP1_E8:
+-			p = set_str(p, "qword ptr ");
+-			goto opeana_ea;
+-
+-		case OP1_ET:
+-			p = set_str(p, "tword ptr ");
+-			goto opeana_ea;
+-
+ 		case OP1_ST:
+ 			p[0] = 's';
+ 			p[1] = 't';
+diff --git a/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF128.c b/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF128.c
+index a374025..20ce2b7 100644
+--- a/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF128.c
++++ b/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF128.c
+@@ -242,7 +242,9 @@ sw_float128_t
+                 ! (sigZ.v64 | sigZ.v0) && ! sig256Z[indexWord( 4, 1 )]
+                     && ! sig256Z[indexWord( 4, 0 )]
+             ) {
+-                goto completeCancellation;
++                uiZ.v64 = packToF128UI64((softfloat_roundingMode == softfloat_round_min), 0, 0 );
++                uiZ.v0 = 0;
++                goto uiZ;
+             }
+             sig256Z[indexWord( 4, 3 )] = sigZ.v64;
+             sig256Z[indexWord( 4, 2 )] = sigZ.v0;
+@@ -336,7 +338,6 @@ sw_float128_t
+     uiZ.v64 = uiC64;
+     uiZ.v0  = uiC0;
+     if ( ! (expC | sigC.v64 | sigC.v0) && (signZ != signC) ) {
+- completeCancellation:
+         uiZ.v64 =
+             packToF128UI64(
+                 (softfloat_roundingMode == softfloat_round_min), 0, 0 );
+diff --git a/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF16.c b/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF16.c
+index ca293c4..853c680 100644
+--- a/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF16.c
++++ b/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF16.c
+@@ -167,7 +167,10 @@ sw_float16_t
+         } else if ( ! expDiff ) {
+             expZ = expProd;
+             sig32Z = sigProd - sig32C;
+-            if ( ! sig32Z ) goto completeCancellation;
++            if ( ! sig32Z ) {
++                uiZ = packToF16UI((softfloat_roundingMode == softfloat_round_min), 0, 0 );
++                goto uiZ;
++            }
+             if ( sig32Z & 0x80000000 ) {
+                 signZ = ! signZ;
+                 sig32Z = -sig32Z;
+@@ -213,7 +216,6 @@ sw_float16_t
+  zeroProd:
+     uiZ = uiC;
+     if ( ! (expC | sigC) && (signProd != signC) ) {
+- completeCancellation:
+         uiZ =
+             packToF16UI(
+                 (softfloat_roundingMode == softfloat_round_min), 0, 0 );
+diff --git a/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF32.c b/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF32.c
+index 24815d7..7e639c6 100644
+--- a/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF32.c
++++ b/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF32.c
+@@ -167,7 +167,10 @@ sw_float32_t
+         } else if ( ! expDiff ) {
+             expZ = expProd;
+             sig64Z = sigProd - sig64C;
+-            if ( ! sig64Z ) goto completeCancellation;
++            if ( ! sig64Z ) {
++                uiZ = packToF32UI((softfloat_roundingMode == softfloat_round_min), 0, 0 );
++                goto uiZ;
++            }
+             if ( sig64Z & UINT64_C( 0x8000000000000000 ) ) {
+                 signZ = ! signZ;
+                 sig64Z = -sig64Z;
+@@ -211,7 +214,6 @@ sw_float32_t
+  zeroProd:
+     uiZ = uiC;
+     if ( ! (expC | sigC) && (signProd != signC) ) {
+- completeCancellation:
+         uiZ =
+             packToF32UI(
+                 (softfloat_roundingMode == softfloat_round_min), 0, 0 );
+diff --git a/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF64.c b/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF64.c
+index a8b3261..3ccebd1 100644
+--- a/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF64.c
++++ b/i386c/ia32/instructions/fpu/softfloat3/s_mulAddF64.c
+@@ -175,7 +175,10 @@ sw_float64_t
+             sig128Z = softfloat_sub128( sigC, 0, sig128Z.v64, sig128Z.v0 );
+         } else if ( ! expDiff ) {
+             sig128Z.v64 = sig128Z.v64 - sigC;
+-            if ( ! (sig128Z.v64 | sig128Z.v0) ) goto completeCancellation;
++            if ( ! (sig128Z.v64 | sig128Z.v0) ) {
++                uiZ = packToF64UI((softfloat_roundingMode == softfloat_round_min), 0, 0 );
++                goto uiZ;
++            }
+             if ( sig128Z.v64 & UINT64_C( 0x8000000000000000 ) ) {
+                 signZ = ! signZ;
+                 sig128Z = softfloat_sub128( 0, 0, sig128Z.v64, sig128Z.v0 );
+@@ -230,7 +233,6 @@ sw_float64_t
+  zeroProd:
+     uiZ = uiC;
+     if ( ! (expC | sigC) && (signZ != signC) ) {
+- completeCancellation:
+         uiZ =
+             packToF64UI(
+                 (softfloat_roundingMode == softfloat_round_min), 0, 0 );
+@@ -411,7 +413,10 @@ sw_float64_t
+                 ! sigZ && ! sig128Z[indexWord( 4, 1 )]
+                     && ! sig128Z[indexWord( 4, 0 )]
+             ) {
+-                goto completeCancellation;
++                {
++                uiZ = packToF64UI((softfloat_roundingMode == softfloat_round_min), 0, 0 );
++                goto uiZ;
++            }
+             }
+             sig128Z[indexWord( 4, 3 )] = sigZ>>32;
+             sig128Z[indexWord( 4, 2 )] = sigZ;
+@@ -481,7 +486,6 @@ sw_float64_t
+  zeroProd:
+     uiZ = uiC;
+     if ( ! (expC | sigC) && (signZ != signC) ) {
+- completeCancellation:
+         uiZ =
+             packToF64UI(
+                 (softfloat_roundingMode == softfloat_round_min), 0, 0 );
+diff --git a/i386c/ia32/instructions/fpu/softfloat3/s_roundPackToExtF80.c b/i386c/ia32/instructions/fpu/softfloat3/s_roundPackToExtF80.c
+index 6c7a967..a4d34f2 100644
+--- a/i386c/ia32/instructions/fpu/softfloat3/s_roundPackToExtF80.c
++++ b/i386c/ia32/instructions/fpu/softfloat3/s_roundPackToExtF80.c
+@@ -114,7 +114,21 @@ sw_extFloat80_t
+                (0x7FFE < exp)
+             || ((exp == 0x7FFE) && ((uint64_t) (sig + roundIncrement) < sig))
+         ) {
+-            goto overflow;
++            softfloat_raiseFlags(
++                softfloat_flag_overflow | softfloat_flag_inexact );
++            if (
++                   roundNearEven
++                || (roundingMode == softfloat_round_near_maxMag)
++                || (roundingMode
++                        == (sign ? softfloat_round_min : softfloat_round_max))
++            ) {
++                exp = 0x7FFF;
++                sig = UINT64_C( 0x8000000000000000 );
++            } else {
++                exp = 0x7FFE;
++                sig = ~roundMask;
++            }
++            goto packReturn;
+         }
+     }
+     /*------------------------------------------------------------------------
+@@ -204,7 +218,6 @@ sw_extFloat80_t
+             /*----------------------------------------------------------------
+             *----------------------------------------------------------------*/
+             roundMask = 0;
+- overflow:
+             softfloat_raiseFlags(
+                 softfloat_flag_overflow | softfloat_flag_inexact );
+             if (
+diff --git a/i386c/ia32/instructions/fpu/softfloat3/s_roundToI64.c b/i386c/ia32/instructions/fpu/softfloat3/s_roundToI64.c
+index d1e9d27..e8891f8 100644
+--- a/i386c/ia32/instructions/fpu/softfloat3/s_roundToI64.c
++++ b/i386c/ia32/instructions/fpu/softfloat3/s_roundToI64.c
+@@ -52,6 +52,7 @@ int_fast64_t
+ {
+     union { uint64_t ui; int64_t i; } uZ;
+     int_fast64_t z;
++    bool increment;
+ 
+     /*------------------------------------------------------------------------
+     *------------------------------------------------------------------------*/
+@@ -59,9 +60,9 @@ int_fast64_t
+         (roundingMode == softfloat_round_near_maxMag)
+             || (roundingMode == softfloat_round_near_even)
+     ) {
+-        if ( UINT64_C( 0x8000000000000000 ) <= sigExtra ) goto increment;
++        increment = ( UINT64_C( 0x8000000000000000 ) <= sigExtra );
+     } else {
+-        if (
++        increment = (
+             sigExtra
+                 && (sign
+                         ? (roundingMode == softfloat_round_min)
+@@ -69,8 +70,10 @@ int_fast64_t
+                               || (roundingMode == softfloat_round_odd)
+ #endif
+                         : (roundingMode == softfloat_round_max))
+-        ) {
+- increment:
++        );
++    }
++    {
++        if ( increment ) {
+             ++sig;
+             if ( !sig ) goto invalid;
+             if (
+diff --git a/i386c/ia32/instructions/fpu/softfloat3/s_roundToUI64.c b/i386c/ia32/instructions/fpu/softfloat3/s_roundToUI64.c
+index 0ba78a6..dc65f20 100644
+--- a/i386c/ia32/instructions/fpu/softfloat3/s_roundToUI64.c
++++ b/i386c/ia32/instructions/fpu/softfloat3/s_roundToUI64.c
+@@ -50,6 +50,7 @@ uint_fast64_t
+      bool exact
+  )
+ {
++    bool increment = 0;
+ 
+     /*------------------------------------------------------------------------
+     *------------------------------------------------------------------------*/
+@@ -57,7 +58,7 @@ uint_fast64_t
+         (roundingMode == softfloat_round_near_maxMag)
+             || (roundingMode == softfloat_round_near_even)
+     ) {
+-        if ( UINT64_C( 0x8000000000000000 ) <= sigExtra ) goto increment;
++        increment = ( UINT64_C( 0x8000000000000000 ) <= sigExtra );
+     } else {
+         if ( sign ) {
+             if ( !(sig | sigExtra) ) return 0;
+@@ -66,8 +67,12 @@ uint_fast64_t
+             if ( roundingMode == softfloat_round_odd ) goto invalid;
+ #endif
+         } else {
+-            if ( (roundingMode == softfloat_round_max) && sigExtra ) {
+- increment:
++            increment = ( (roundingMode == softfloat_round_max) && sigExtra );
++        }
++    }
++    {
++        {
++            if ( increment ) {
+                 ++sig;
+                 if ( !sig ) goto invalid;
+                 if ( 
+diff --git a/sdl/scrnmng.c b/sdl/scrnmng.c
+index 2e5016f..f82009a 100755
+--- a/sdl/scrnmng.c
++++ b/sdl/scrnmng.c
+@@ -703,7 +703,21 @@ void scrnmng_bltwab(void) {
+ 	if(scrnmng.pc98surf) {
+ #if !defined(__LIBRETRO__)
+ 		SDL_LockSurface(scrnmng.pc98surf);
+-		memcpy(scrnmng.pc98surf->pixels, np2wabwnd.pBuffer, scrnmng.width * scrnmng.height * scrnmng.bpp / 8);
++		{	// port: the accelerator picture is 0x00RRGGBB, np2wab.realWidth pixels a line
++			int x, y;
++			for(y = 0; y < scrnmng.pc98surf->h; y++) {
++				const unsigned int *src = np2wabwnd.pBuffer + y * np2wab.realWidth;
++				UINT8 *dst = (UINT8 *)scrnmng.pc98surf->pixels + y * scrnmng.pc98surf->pitch;
++				for(x = 0; x < scrnmng.pc98surf->w; x++) {
++					unsigned int c = (x < np2wab.realWidth && y < np2wab.realHeight) ? src[x] : 0;
++					if(scrnmng.bpp == 32) {
++						((UINT32 *)dst)[x] = c;
++					} else {
++						((UINT16 *)dst)[x] = (UINT16)(((c >> 8) & 0xf800) | ((c >> 5) & 0x07e0) | ((c >> 3) & 0x001f));
++					}
++				}
++			}
++		}
+ 		SDL_UnlockSurface(scrnmng.pc98surf);
+ 		SDL_LockSurface(scrnmng.dispsurf);
+ 		memcpy(scrnmng.dispsurf->pixels, scrnmng.pc98surf->pixels, scrnmng.width * scrnmng.height * scrnmng.bpp / 8);
+diff --git a/sound/mamebsd/ymfm_opl.cpp b/sound/mamebsd/ymfm_opl.cpp
+index c7d6bc2..b0a1b87 100644
+--- a/sound/mamebsd/ymfm_opl.cpp
++++ b/sound/mamebsd/ymfm_opl.cpp
+@@ -2219,6 +2219,10 @@ uint8_t const ds1001::s_default_instruments[] =
+ //*********************************************************
+ 
+ template class opl_registers_base<4>;
++template class fm_engine_base<opl_registers_base<1>>;
++template class fm_engine_base<opl_registers_base<2>>;
++template class fm_engine_base<opl_registers_base<3>>;
+ template class fm_engine_base<opl_registers_base<4>>;
++template class fm_engine_base<opll_registers>;
+ 
+ }
+diff --git a/sound/mamebsd/ymfm_opl.h b/sound/mamebsd/ymfm_opl.h
+index 9cdefb2..257c215 100644
+--- a/sound/mamebsd/ymfm_opl.h
++++ b/sound/mamebsd/ymfm_opl.h
+@@ -897,6 +897,11 @@ private:
+ 	static uint8_t const s_default_instruments[];
+ };
+ 
++extern template class fm_engine_base<opl_registers_base<1>>;
++extern template class fm_engine_base<opl_registers_base<2>>;
++extern template class fm_engine_base<opl_registers_base<3>>;
++extern template class fm_engine_base<opl_registers_base<4>>;
++extern template class fm_engine_base<opll_registers>;
+ }
+ 
+ #endif // YMFM_OPL_H
+diff --git a/sound/mamebsd/ymfm_opm.cpp b/sound/mamebsd/ymfm_opm.cpp
+index 03f54fb..dd76162 100644
+--- a/sound/mamebsd/ymfm_opm.cpp
++++ b/sound/mamebsd/ymfm_opm.cpp
+@@ -536,4 +536,5 @@ void ym2151::generate(output_data *output, uint32_t numsamples)
+ 	}
+ }
+ 
++template class fm_engine_base<opm_registers>;
+ }
+diff --git a/sound/mamebsd/ymfm_opn.cpp b/sound/mamebsd/ymfm_opn.cpp
+index 16ca341..67a476f 100644
+--- a/sound/mamebsd/ymfm_opn.cpp
++++ b/sound/mamebsd/ymfm_opn.cpp
+@@ -2485,4 +2485,6 @@ void ymf276::generate(output_data *output, uint32_t numsamples)
+ 	}
+ }
+ 
++template class fm_engine_base<opn_registers_base<true>>;
++template class fm_engine_base<opn_registers_base<false>>;
+ }
+diff --git a/sound/mamebsd/ymfm_opq.cpp b/sound/mamebsd/ymfm_opq.cpp
+index 78ae161..1d868b3 100644
+--- a/sound/mamebsd/ymfm_opq.cpp
++++ b/sound/mamebsd/ymfm_opq.cpp
+@@ -477,4 +477,5 @@ void ym3806::generate(output_data *output, uint32_t numsamples)
+ 	}
+ }
+ 
++template class fm_engine_base<opq_registers>;
+ }
+diff --git a/sound/mamebsd/ymfm_opz.cpp b/sound/mamebsd/ymfm_opz.cpp
+index 1178417..f783d85 100644
+--- a/sound/mamebsd/ymfm_opz.cpp
++++ b/sound/mamebsd/ymfm_opz.cpp
+@@ -805,4 +805,5 @@ void ym2414::generate(output_data *output, uint32_t numsamples)
+ 	}
+ }
+ 
++template class fm_engine_base<opz_registers>;
+ }
+diff --git a/sound/vermouth/midvoice.c b/sound/vermouth/midvoice.c
+index b2d33e3..85fc9ef 100755
+--- a/sound/vermouth/midvoice.c
++++ b/sound/vermouth/midvoice.c
+@@ -174,6 +174,7 @@ static SAMPLE VERMOUTHCL resample_vibround(VOICE v, SAMPLE dst,
+ 	int		last;
+ 	int		cnt;
+ 	BOOL	stepsign;
++	BOOL	backward;
+ 
+ 	src = v->sample->data;
+ 	pos = v->samppos;
+@@ -193,57 +194,29 @@ static SAMPLE VERMOUTHCL resample_vibround(VOICE v, SAMPLE dst,
+ 	}
+ 	dstbreak = dst + cnt;
+ 
+-	if (step < 0) {
+-		goto rr_backward;
+-	}
+-
++	backward = (step < 0);
+ 	if (dstbreak < dstterm) {
+ 		do {
+ 			do {
+ 				RESAMPLING(dst, src, pos);
+ 				dst++;
+ 				pos += step;
+-				if (pos > last) {
+-					pos = last - (pos - last);
+-					step *= -1;
+-					goto rr_backward1;
++				if (!backward) {
++					if (pos > last) {
++						pos = last - (pos - last);
++						step *= -1;
++						backward = TRUE;
++					}
+ 				}
+-rr_forward1:;
+-			} while(dst < dstbreak);
+-			step = vibrate_update(v);
+-			cnt = v->vibrate.rate;
+-			dstbreak += cnt;
+-		} while(dstbreak < dstterm);
+-	}
+-	v->vibrate.count = cnt - (int)(dstterm - dst);
+-	do {
+-		RESAMPLING(dst, src, pos);
+-		dst++;
+-		pos += step;
+-		if (pos > last) {
+-			pos = last - (pos - last);
+-			step *= -1;
+-			goto rr_backward2;
+-		}
+-rr_forward2:;
+-	} while(dst < dstterm);
+-	goto rr_done;
+-
+-rr_backward:
+-	if (dstbreak < dstterm) {
+-		do {
+-			do {
+-				RESAMPLING(dst, src, pos);
+-				dst++;
+-				pos += step;
+-				if (pos < start) {
+-					pos = start + (start - pos);
+-					step *= -1;
+-					goto rr_forward1;
++				else {
++					if (pos < start) {
++						pos = start + (start - pos);
++						step *= -1;
++						backward = FALSE;
++					}
+ 				}
+-rr_backward1:;
+ 			} while(dst < dstbreak);
+-			step = 0 - vibrate_update(v);
++			step = (backward) ? (0 - vibrate_update(v)) : vibrate_update(v);
+ 			cnt = v->vibrate.rate;
+ 			dstbreak += cnt;
+ 		} while(dstbreak < dstterm);
+@@ -253,15 +226,22 @@ rr_backward1:;
+ 		RESAMPLING(dst, src, pos);
+ 		dst++;
+ 		pos += step;
+-		if (pos < start) {
+-			pos = start + (start - pos);
+-			step *= -1;
+-			goto rr_forward2;
++		if (!backward) {
++			if (pos > last) {
++				pos = last - (pos - last);
++				step *= -1;
++				backward = TRUE;
++			}
++		}
++		else {
++			if (pos < start) {
++				pos = start + (start - pos);
++				step *= -1;
++				backward = FALSE;
++			}
+ 		}
+-rr_backward2:;
+ 	} while(dst < dstterm);
+ 
+-rr_done:
+ 	v->samppos = pos;
+ 	v->sampstep = step;
+ 	return(dst);
+diff --git a/wab/cirrus_vga.c b/wab/cirrus_vga.c
+index 7611084..a794e2b 100644
+--- a/wab/cirrus_vga.c
++++ b/wab/cirrus_vga.c
+@@ -1318,7 +1318,6 @@ static void cirrus_bitblt_cputovideo_next(CirrusVGAState * s)
+     if (s->cirrus_srccounter > 0) {
+         if (s->cirrus_blt_mode & CIRRUS_BLTMODE_PATTERNCOPY) {
+ 			cirrus_bitblt_common_patterncopy(s, s->cirrus_bltbuf);
+-        the_end:
+             s->cirrus_srccounter = 0;
+ 			cirrus_bitblt_dblbufferswitch();
+             cirrus_bitblt_reset(s);
+@@ -1333,7 +1332,14 @@ static void cirrus_bitblt_cputovideo_next(CirrusVGAState * s)
+                 s->cirrus_blt_dstaddr += s->cirrus_blt_dstpitch;
+                 s->cirrus_srccounter -= s->cirrus_blt_srcpitch;
+                 if (s->cirrus_srccounter <= 0)
+-                    goto the_end;
++                    {
++                /* the_end */
++            s->cirrus_srccounter = 0;
++			cirrus_bitblt_dblbufferswitch();
++            cirrus_bitblt_reset(s);
++                cirrusvga_updated = 1;
++                return;
++            }
+                 /* more bytes than needed can be transfered because of
+                    word alignment, so we keep them for the next line */
+                 /* XXX: keep alignment to speed up transfer */
+@@ -1365,7 +1371,6 @@ static void cirrus_bitblt_videotocpu_next(CirrusVGAState * s)
+         if (s->cirrus_blt_mode & CIRRUS_BLTMODE_PATTERNCOPY) {
+ 			// XXX: not implemented
+ 			//cirrus_bitblt_common_patterncopy(s, s->cirrus_bltbuf);
+-        the_end:
+             s->cirrus_srccounter = 0;
+ 			cirrus_bitblt_dblbufferswitch();
+             cirrus_bitblt_reset(s);
+@@ -1373,7 +1378,14 @@ static void cirrus_bitblt_videotocpu_next(CirrusVGAState * s)
+             s->cirrus_blt_srcaddr += s->cirrus_blt_srcpitch;
+             s->cirrus_srccounter -= s->cirrus_blt_dstpitch;
+             if (s->cirrus_srccounter <= 0)
+-                goto the_end;
++                {
++                /* the_end */
++            s->cirrus_srccounter = 0;
++			cirrus_bitblt_dblbufferswitch();
++            cirrus_bitblt_reset(s);
++                cirrusvga_updated = 1;
++                return;
++            }
+ 			(*s->cirrus_rop)(s, s->cirrus_bltbuf, s->vram_ptr +
+                             (s->cirrus_blt_srcaddr & s->cirrus_addr_mask),
+                             0, 0, s->cirrus_blt_width, 1);
+@@ -4222,25 +4234,27 @@ static void cirrus_update_memory_access(CirrusVGAState *s)
+ 		}
+ 	}
+ 
++    int generic_io = 0;
+     if ((s->sr[0x17] & 0x44) == 0x44) {
+-        goto generic_io;
++        generic_io = 1;
+     } else if (s->cirrus_srcptr != s->cirrus_srcptr_end) {
+-        goto generic_io;
++        generic_io = 1;
+     } else {
+ 	if ((s->gr[0x0B] & 0x14) == 0x14) {
+-            goto generic_io;
++            generic_io = 1;
+ 	} else if (s->gr[0x0B] & 0x02) {
+-            goto generic_io;
++            generic_io = 1;
+         }
++    }
++    {
+ 
+ 	mode = s->gr[0x05] & 0x7;
+-	if ((mode < 4 || mode > 5 || ((s->gr[0x0B] & 0x4) == 0)) && (s->sr[0x04] & 0x08)) {
++	if (!generic_io && (mode < 4 || mode > 5 || ((s->gr[0x0B] & 0x4) == 0)) && (s->sr[0x04] & 0x08)) {
+             map_linear_vram(s);
+             g_cirrus_linear_write[0] = cirrus_linear_mem_writeb;
+             g_cirrus_linear_write[1] = cirrus_linear_mem_writew;
+             g_cirrus_linear_write[2] = cirrus_linear_mem_writel;
+         } else {
+-        generic_io:
+             unmap_linear_vram(s);
+             g_cirrus_linear_write[0] = cirrus_linear_writeb;
+             g_cirrus_linear_write[1] = cirrus_linear_writew;
+@@ -5481,6 +5495,111 @@ static HPALETTE cirrusvga_oldPalette = NULL;
+ 
+ //„ÄÄÁîªÈù¢Ë°®Á§∫(‰ªÆ)„ÄÄÊú¨ÂΩì„ÅØQEMU„ÅÆ„Ç™„É™„Ç∏„Éä„É´„ÅÆ„Ç≥„Éº„Éâ„ÇíÁßªÊ§ç„Åô„Åπ„Åç„Å™„Çì„Å†„Åë„Å©ÔΩ•ÔΩ•ÔΩ•
+ //  Cirrus VRAM (screen & cursor) -> GDI Device Independent Bitmap
++#if !defined(NP2_WIN) && !defined(NP2_X)
++// port: portable replacement of the GDI drawing below, the picture is put into np2wabwnd.pBuffer as 0x00RRGGBB
++static uint32_t_ cirrusvga_pixel(const uint8_t *p, int x, int bpp, int rgb555)
++{
++	unsigned int v;
++	switch (bpp) {
++	case 8:
++		p = cirrusvga->palette + p[x] * 3;
++		return (c6_to_8(p[0]) << 16) | (c6_to_8(p[1]) << 8) | c6_to_8(p[2]);
++	case 16:
++		v = p[x * 2] | (p[x * 2 + 1] << 8);
++		if (rgb555) {
++			return (((v >> 10) & 31) * 255 / 31 << 16) | (((v >> 5) & 31) * 255 / 31 << 8) | ((v & 31) * 255 / 31);
++		}
++		return (((v >> 11) & 31) * 255 / 31 << 16) | (((v >> 5) & 63) * 255 / 63 << 8) | ((v & 31) * 255 / 31);
++	case 24:
++		return (p[x * 3 + 2] << 16) | (p[x * 3 + 1] << 8) | p[x * 3];
++	case 32:
++		return (p[x * 4 + 2] << 16) | (p[x * 4 + 1] << 8) | p[x * 4];
++	default: // 1, 2, 4bpp
++		v = (p[x * bpp / 8] >> (8 - bpp - (x * bpp) % 8)) & ((1 << bpp) - 1);
++		p = cirrusvga->palette + v * 3;
++		return (c6_to_8(p[0]) << 16) | (c6_to_8(p[1]) << 8) | c6_to_8(p[2]);
++	}
++}
++
++static void cirrusvga_render(const uint8_t *vram_ptr, int width, int height, int bpp, int rgb555, int pitch)
++{
++	const uint8_t *top = cirrusvga->vram_ptr + CIRRUS_VRAM_SIZE;
++	int x, y;
++
++	if (width > WAB_MAX_WIDTH) width = WAB_MAX_WIDTH;
++	if (height > WAB_MAX_HEIGHT) height = WAB_MAX_HEIGHT;
++	for (y = 0; y < height; y++) {
++		unsigned int *dst = np2wabwnd.pBuffer + y * width;
++		const uint8_t *src = vram_ptr + y * pitch;
++		if (src + (width * bpp + 7) / 8 > top) {
++			memset(dst, 0, width * sizeof(unsigned int));
++			continue;
++		}
++		for (x = 0; x < width; x++) {
++			dst[x] = cirrusvga_pixel(src, x, bpp, rgb555);
++		}
++	}
++}
++
++static void cirrusvga_render_window(const uint8_t *src, int srcw, int srch, int srcpitch, int format, int dstx, int dsty, int dstw, int dsth, int width, int height)
++{
++	const uint8_t *top = cirrusvga->vram_ptr + CIRRUS_VRAM_SIZE;
++	int bpp = (format == 0) ? 32 : ((format == 4 || format == 5) ? 16 : 8);
++	unsigned char *linebuf = (unsigned char*)malloc(srcw * 4 + 16);
++	int x, y;
++
++	for (y = 0; y < dsth; y++) {
++		const uint8_t *line = src + (y * srch / dsth) * srcpitch;
++		if (dsty + y < 0 || dsty + y >= height) continue;
++		if (line + srcw * ((format == 0) ? 2 : bpp / 8) > top) break;
++		if (format == 0) {
++			ConvertYUV2RGB(srcw, (unsigned char *)line, linebuf);
++			line = linebuf;
++		}
++		for (x = 0; x < dstw; x++) {
++			if (dstx + x < 0 || dstx + x >= width) continue;
++			np2wabwnd.pBuffer[(dsty + y) * width + dstx + x] = cirrusvga_pixel(line, x * srcw / dstw, bpp, 0);
++		}
++	}
++	free(linebuf);
++}
++
++static void cirrusvga_render_cursor(int curx, int cury, int cursize, int width, int height)
++{
++	const uint8_t *palette = cirrusvga->cirrus_hidden_palette;
++	const uint8_t *base, *src;
++	uint32_t_ color0, color1;
++	int x, y, b, poffset;
++
++	if (np2clvga.gd54xxtype != CIRRUS_98ID_PCI && np2clvga.gd54xxtype <= 0xff) {
++		base = cirrusvga->vram_ptr + 1024 * 1024 - 16 * 1024;
++	} else {
++		base = cirrusvga->vram_ptr + cirrusvga->real_vram_size - 16 * 1024;
++	}
++	color0 = (c6_to_8(palette[0]) << 16) | (c6_to_8(palette[1]) << 8) | c6_to_8(palette[2]);
++	color1 = (c6_to_8(palette[0xf * 3]) << 16) | (c6_to_8(palette[0xf * 3 + 1]) << 8) | c6_to_8(palette[0xf * 3 + 2]);
++	for (y = 0; y < cursize; y++) {
++		if (cury + y < 0 || cury + y >= height) continue;
++		if (cursize == 64) {
++			src = base + (cirrusvga->sr[0x13] & 0x3c) * 256 + y * 16;
++			poffset = 8;
++		} else {
++			src = base + (cirrusvga->sr[0x13] & 0x3f) * 256 + y * 4;
++			poffset = 128;
++		}
++		for (x = 0; x < cursize; x++) {
++			unsigned int *dst;
++			if (curx + x < 0 || curx + x >= width) continue;
++			dst = np2wabwnd.pBuffer + (cury + y) * width + curx + x;
++			b = ((src[x >> 3] >> (7 - (x & 7))) & 1) | (((src[poffset + (x >> 3)] >> (7 - (x & 7))) & 1) << 1);
++			if (b == 1) *dst ^= 0xffffff;
++			else if (b == 2) *dst = color0;
++			else if (b == 3) *dst = color1;
++		}
++	}
++}
++#endif
++
+ int cirrusvga_drawGraphic(){
+ //#define DEBUG_CIRRUS_VRAM
+ #if defined(DEBUG_CIRRUS_VRAM)
+@@ -5676,6 +5795,9 @@ int cirrusvga_drawGraphic(){
+ 	}
+ #endif
+ 	// Windows„ÅÆ16bit„Ç´„É©„Éº„ÅØÊ®ôÊ∫ñ„ÅßRGB555„Å™„ÅÆ„Åß„Åù„ÅÆ„Åæ„Åæbpp=16„Å´Â§âÊõ¥
++#if !defined(NP2_WIN) && !defined(NP2_X)
++	r = (bpp == 15);
++#endif
+ 	if(bpp==15){
+ 		bpp = 16;
+ 	}
+@@ -5903,6 +6025,10 @@ int cirrusvga_drawGraphic(){
+ 		}
+ 	}
+ 	
++#if !defined(NP2_WIN) && !defined(NP2_X)
++	cirrusvga_render(vram_ptr, width, height, bpp, r, scanW);
++#endif
++
+ 	// CL-GD544x Video Window
+ 	if(cirrusvga->cr[0x3e] & 0x01){ // Check Video Window Master Enable bit
+ 		uint32_t_* bitfleld;
+@@ -6019,7 +6145,10 @@ int cirrusvga_drawGraphic(){
+ 			}
+ 		}
+ #else
+-		// TODO: ÈùûWindowsÁî®„Ç≥„Éº„Éâ„ÇíÊõ∏„Åè
++		if(vidwnd_srcwidth > 0 && vidwnd_srcheight > 0 && vidwnd_dstheight > 0){
++			cirrusvga_render_window(vram_ptr + vidwnd_startAddress, vidwnd_srcwidth, vidwnd_srcheight, vidwnd_srcpitch, vidwnd_format,
++				vidwnd_dstX, vidwnd_dstY, vidwnd_dstwidth, vidwnd_dstheight, width, height);
++		}
+ #endif
+ 	}
+ 
+@@ -6051,6 +6180,16 @@ int cirrusvga_drawGraphic(){
+ 					}
+ 				}
+ 			}
++#else
++			int fcx, fcy;
++			for(fcy = 0; fcy < CIRRUS_FMC_H; fcy++) {
++				for(fcx = 0; fcx < CIRRUS_FMC_W; fcx++) {
++					UINT8 col = FakeMouseCursorData[fcy * CIRRUS_FMC_W + fcx];
++					if(col && hwcur_x + fcx >= 0 && hwcur_x + fcx < width && hwcur_y + fcy >= 0 && hwcur_y + fcy < height) {
++						np2wabwnd.pBuffer[(hwcur_y + fcy) * width + hwcur_x + fcx] = (col == 1) ? 0 : 0xffffff;
++					}
++				}
++			}
+ #endif
+ 		}else{
+ 			//HPALETTE oldCurPalette;
+@@ -6070,6 +6209,9 @@ int cirrusvga_drawGraphic(){
+ 			if (cirrusvga->sr[0x12] & CIRRUS_CURSOR_LARGE) {
+ 				cursize = 64;
+ 			}
++#if !defined(NP2_WIN) && !defined(NP2_X)
++			cirrusvga_render_cursor(hwcur_x, hwcur_y, cursize, width, height);
++#endif
+ #if defined(NP2_WIN)
+ 			BitBlt(ga_hdc_cursor , 0 , 0 , cursize , cursize , hdc , hwcur_x , hwcur_y , SRCCOPY);
+ 		
+diff --git a/wab/ga1280a.cpp b/wab/ga1280a.cpp
+index 42194a5..4cccc7d 100644
+--- a/wab/ga1280a.cpp
++++ b/wab/ga1280a.cpp
+@@ -10,8 +10,6 @@
+ 
+ #if defined(SUPPORT_WAB_GA1280A)
+ 
+-#include    <vector>
+-#include    <algorithm>
+ 
+ #include    "pccore.h"
+ #include    "wab.h"
+@@ -60,8 +58,22 @@ GA1280A     ga1280a;
+ 
+ static GA1280A_STATE s_ga;
+ static GA1280A_MMIOCache s_mmio;
+-static std::vector<LinePoint> s_line_points;
+-static std::vector<UINT32> s_framebuf;
++// port: plain growing arrays instead of std::vector
++struct LinePoints {
++    LinePoint* p;
++    UINT32 n, cap;
++    void clear() { n = 0; }
++    UINT32 size() { return n; }
++    void push_back(const LinePoint& v) {
++        if (n == cap) {
++            cap = cap ? cap * 2 : 1024;
++            p = (LinePoint*)realloc(p, cap * sizeof(LinePoint));
++        }
++        p[n].x = v.x; p[n].y = v.y; p[n].step = v.step;
++        n++;
++    }
++};
++static LinePoints s_line_points;
+ 
+ static bool s_ga1280a_memp_map_registered;
+ 
+@@ -2212,7 +2224,7 @@ static void execute_solid_line(UINT8 direction)
+ {
+     compute_line_points(direction);
+     PixelMix mix = foreground_mix();
+-    for (size_t i = 0; i < s_line_points.size(); i++) write_pixel_mixed_signed(s_line_points[i].x, s_line_points[i].y, s_ga.col, mix);
++    for (size_t i = 0; i < s_line_points.size(); i++) write_pixel_mixed_signed(s_line_points.p[i].x, s_line_points.p[i].y, s_ga.col, mix);
+     CPU_REMCLOCK -= s_line_points.size() * GA1280A_MEMWAIT_LINE;
+ }
+ 
+@@ -2221,7 +2233,7 @@ static void execute_styled_line(UINT8 direction)
+     compute_line_points(direction);
+     PixelMix mix = foreground_mix();
+     for (size_t i = 0; i < s_line_points.size(); i++) {
+-        if (line_style_bit(s_ga.lins, s_line_points[i].step)) write_pixel_mixed_signed(s_line_points[i].x, s_line_points[i].y, s_ga.col, mix);
++        if (line_style_bit(s_ga.lins, s_line_points.p[i].step)) write_pixel_mixed_signed(s_line_points.p[i].x, s_line_points.p[i].y, s_ga.col, mix);
+     }
+     CPU_REMCLOCK -= s_line_points.size() * GA1280A_MEMWAIT_LINE;
+ }
+@@ -2230,8 +2242,8 @@ static void execute_rop_line(UINT8 direction)
+ {
+     compute_line_points(direction);
+     for (size_t i = 0; i < s_line_points.size(); i++) {
+-        if (line_style_bit(s_ga.lins, s_line_points[i].step)) write_pixel_rop_signed(s_line_points[i].x, s_line_points[i].y, s_ga.fcol, s_ga.fmix);
+-        else write_pixel_rop_signed(s_line_points[i].x, s_line_points[i].y, s_ga.bcol, s_ga.bmix);
++        if (line_style_bit(s_ga.lins, s_line_points.p[i].step)) write_pixel_rop_signed(s_line_points.p[i].x, s_line_points.p[i].y, s_ga.fcol, s_ga.fmix);
++        else write_pixel_rop_signed(s_line_points.p[i].x, s_line_points.p[i].y, s_ga.bcol, s_ga.bmix);
+     }
+     CPU_REMCLOCK -= s_line_points.size() * GA1280A_MEMWAIT_LINE;
+ }
+@@ -2866,15 +2878,16 @@ static void render_cursor(UINT32* dst, UINT32 width, UINT32 height)
+     }
+ }
+ 
+-static void IOOUTCALL ga1280a_ob(UINT port, REG8 dat)
++static void IOOUTCALL ga1280a_ob(UINT port, UINT val)
+ {
++    REG8 dat = (REG8)val;
+     UINT8 selector, offset;
+     if (!decode_port(port, &selector, &offset)) return;
+     write_byte(selector, offset, dat);
+     ga1280a.reg.b[(port >> 8) & 0x1f][port & 3] = dat;
+ }
+ 
+-static REG8 IOINPCALL ga1280a_ib(UINT port)
++static UINT IOINPCALL ga1280a_ib(UINT port)
+ {
+     UINT8 selector, offset, ret;
+     if (decode_port(port, &selector, &offset) && read_byte(selector, offset, &ret)) return ret;
+@@ -3006,8 +3019,8 @@ int ga1280a_drawGraphic(void)
+     np2wab.realWidth = (int)width;
+     np2wab.realHeight = (int)height;
+ 
+-    size_t pixels = (size_t)width * (size_t)height;
+-    if (s_framebuf.size() < pixels) s_framebuf.resize(pixels);
++    if (width > WAB_MAX_WIDTH || height > WAB_MAX_HEIGHT) return 0;
++    UINT32* framebuf = (UINT32*)np2wabwnd.pBuffer;
+ 
+     UINT64 start = (UINT64)display_start() * display_pixels_per_crtc_unit();// +1024 * 16; // DEBUG
+     UINT32 pmw = pixel_map_width();
+@@ -3023,20 +3036,10 @@ int ga1280a_drawGraphic(void)
+             UINT32 sx = (UINT32)(pos % pmw);
+             UINT32 sy = (UINT32)(pos / pmw);
+             UINT32 pixel = read_packed_pixel(sx, sy);
+-            s_framebuf[y * width + x] = pixel_to_xrgb(pixel);
++            framebuf[y * width + x] = pixel_to_xrgb(pixel);
+         }
+     }
+-    render_cursor(&s_framebuf[0], width, height);
+-
+-    BITMAPINFO bmi;
+-    ZeroMemory(&bmi, sizeof(bmi));
+-    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+-    bmi.bmiHeader.biWidth = (LONG)width;
+-    bmi.bmiHeader.biHeight = -(LONG)height;
+-    bmi.bmiHeader.biPlanes = 1;
+-    bmi.bmiHeader.biBitCount = 32;
+-    bmi.bmiHeader.biCompression = BI_RGB;
+-    SetDIBitsToDevice(np2wabwnd.hDCBuf, 0, 0, width, height, 0, 0, 0, height, &s_framebuf[0], &bmi, DIB_RGB_COLORS);
++    render_cursor(framebuf, width, height);
+     return 1;
+ }
+ 
+@@ -3089,7 +3092,6 @@ void ga1280a_shutdown()
+ {
+     ga1280a_unregister_memp_map();
+     s_line_points.clear();
+-    s_framebuf.clear();
+ }
+ 
+ 
+@@ -3120,18 +3122,6 @@ void ga1280a_shutdown()
+  * structure without shifting the following block.
+  */
+ 
+-static void ga1280a_sfappend(std::vector<UINT8>& buffer, const void* data, UINT32 size)
+-{
+-    const UINT8* p = (const UINT8*)data;
+-    if (size) buffer.insert(buffer.end(), p, p + size);
+-}
+-
+-static void ga1280a_sfappend_block(std::vector<UINT8>& buffer, const void* data, UINT32 size)
+-{
+-    ga1280a_sfappend(buffer, &size, sizeof(size));
+-    ga1280a_sfappend(buffer, data, size);
+-}
+-
+ static int ga1280a_sfread_discard(STFLAGH sfh, UINT32 size)
+ {
+     UINT8 discard[1024];
+@@ -3152,7 +3142,6 @@ static void ga1280a_sfload_disabled_state(void)
+     ga1280a.enabled = 0;
+     init_state();
+     s_line_points.clear();
+-    s_framebuf.clear();
+     ga1280a_update_memp_map();
+ }
+ 
+@@ -3195,23 +3184,23 @@ int ga1280a_sfsave(STFLAGH sfh, const SFENTRY* tbl)
+     UINT32 sfVersion = GA1280A_SF_VERSION;
+     UINT32 statLen;
+     int ret;
+-    std::vector<UINT8> buffer;
++    UINT32 size;
+ 
+     (void)tbl;
+ 
+-    if (ga1280a.enabled) {
+-        ga1280a_sfappend_block(buffer, &ga1280a, (UINT32)sizeof(ga1280a));
+-        ga1280a_sfappend_block(buffer, &s_ga, (UINT32)sizeof(s_ga));
+-    }
+-
+-    statLen = (UINT32)buffer.size();
++    statLen = ga1280a.enabled ? (UINT32)(sizeof(UINT32) * 2 + sizeof(ga1280a) + sizeof(s_ga)) : 0;
+ 
+     ret = statflag_write(sfh, &sfVersion, sizeof(sfVersion));
+     if (ret != STATFLAG_SUCCESS) return ret;
+     ret = statflag_write(sfh, &statLen, sizeof(statLen));
+     if (ret != STATFLAG_SUCCESS) return ret;
+     if (statLen) {
+-        ret = statflag_write(sfh, &buffer[0], statLen);
++        size = (UINT32)sizeof(ga1280a);
++        ret = statflag_write(sfh, &size, sizeof(size));
++        ret |= statflag_write(sfh, &ga1280a, size);
++        size = (UINT32)sizeof(s_ga);
++        ret |= statflag_write(sfh, &size, sizeof(size));
++        ret |= statflag_write(sfh, &s_ga, size);
+         if (ret != STATFLAG_SUCCESS) return ret;
+     }
+     return STATFLAG_SUCCESS;
+@@ -3257,7 +3246,6 @@ int ga1280a_sfload(STFLAGH sfh, const SFENTRY* tbl)
+     }
+ 
+     s_line_points.clear();
+-    s_framebuf.clear();
+     rebuild_mmio_cache();
+     update_public_state();
+     ga1280a.updated = 1;
+diff --git a/wab/wab.c b/wab/wab.c
+index 2902e7b..0b65f8a 100755
+--- a/wab/wab.c
++++ b/wab/wab.c
+@@ -256,6 +256,9 @@ void np2wab_setScreenSize(int width, int height)
+ 		if(np2wab.relay & 0x3){
+ #if defined(NP2_WIN)
+ 			scrnmng_setsize(0, 0, width, height);
++#elif !defined(NP2_X)
++			scrnmng_setwidth(0, width);
++			scrnmng_setheight(0, height);
+ #endif
+ 
+ 			scrnmng_updatefsres(); // „Éï„É´„Çπ„ÇØ„É™„Éº„É≥Ëß£ÂÉèÂ∫¶Êõ¥Êñ∞
+@@ -584,7 +587,11 @@ void np2wab_drawframe()
+ 			if (drawFrameFunc != NULL && drawFrameFunc())
+ #endif
+ 			// „Éû„É´„ÉÅ„Çπ„É¨„ÉÉ„Éâ„Åò„ÇÉ„Å™„ÅÑÂ†¥Âêà„ÅØ„Åì„Åì„ÅßÊèèÁîªÂá¶ÁêÜ
++#if !defined(NP2_WIN) && defined(SUPPORT_WAB_GA1280A)
++			if ((ga1280a.active) ? ga1280a_drawGraphic() : np2wabwnd.drawframe())
++#else
+ 			if (np2wabwnd.drawframe())
++#endif
+ 			{
+ #if defined(NP2_WIN)
+ 				np2wab_drawWABWindow(np2wabwnd.hDCBuf);

@@ -1,0 +1,5 @@
+#pragma once
+#include <stddef.h>
+namespace std {
+template<class T,size_t N> struct array { T e[N]; T&operator[](size_t i){return e[i];} const T&operator[](size_t i) const {return e[i];} size_t size() const {return N;} void fill(const T&v){for(size_t i=0;i<N;i++)e[i]=v;} };
+}

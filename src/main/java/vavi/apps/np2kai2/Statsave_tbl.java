@@ -103,7 +103,7 @@ public final class Statsave_tbl {
     public static final int evtproc = alloc(26 * PROCTBL.SIZEOF, 4);
     public static final int evtnum = alloc(24 * ENUMTBL.SIZEOF, 4);
     public static final int dmaproc = alloc(11 * PROCTBL.SIZEOF, 4);
-    public static final int np2tbl = alloc(65 * SFENTRY.SIZEOF, 4);
+    public static final int np2tbl = alloc(67 * SFENTRY.SIZEOF, 4);
 
     /** initial values of the static data */
     public static void init_() {
@@ -456,15 +456,19 @@ public final class Statsave_tbl {
         st16(np2tbl + 60 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_GA1280A | Statsave.STATFLAG_FWD_COMPATIBLE | Statsave.STATFLAG_BWD_COMPATIBLE);
         stz(np2tbl + 61 * SFENTRY.SIZEOF + SFENTRY.index, "HOSTDRV");
         st16(np2tbl + 61 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_HDRV);
-        stz(np2tbl + 62 * SFENTRY.SIZEOF + SFENTRY.index, "BIOSIOEMU");
-        st16(np2tbl + 62 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_BIN);
-        st32(np2tbl + 62 * SFENTRY.SIZEOF + SFENTRY.arg1, Bios.biosioemu);
-        st32(np2tbl + 62 * SFENTRY.SIZEOF + SFENTRY.arg2, BIOSIOEMU.SIZEOF);
-        stz(np2tbl + 63 * SFENTRY.SIZEOF + SFENTRY.index, "PEGC");
-        st16(np2tbl + 63 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_BIN);
-        st32(np2tbl + 63 * SFENTRY.SIZEOF + SFENTRY.arg1, Iocore.pegc);
-        st32(np2tbl + 63 * SFENTRY.SIZEOF + SFENTRY.arg2, _PEGC.SIZEOF);
-        stz(np2tbl + 64 * SFENTRY.SIZEOF + SFENTRY.index, "TERMINATE");
-        st16(np2tbl + 64 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_TERM);
+        stz(np2tbl + 62 * SFENTRY.SIZEOF + SFENTRY.index, "HOSTDRV9X");
+        st16(np2tbl + 62 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_HDRV9X);
+        stz(np2tbl + 63 * SFENTRY.SIZEOF + SFENTRY.index, "HOSTDRVNT");
+        st16(np2tbl + 63 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_HDRVNT);
+        stz(np2tbl + 64 * SFENTRY.SIZEOF + SFENTRY.index, "BIOSIOEMU");
+        st16(np2tbl + 64 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_BIN);
+        st32(np2tbl + 64 * SFENTRY.SIZEOF + SFENTRY.arg1, Bios.biosioemu);
+        st32(np2tbl + 64 * SFENTRY.SIZEOF + SFENTRY.arg2, BIOSIOEMU.SIZEOF);
+        stz(np2tbl + 65 * SFENTRY.SIZEOF + SFENTRY.index, "PEGC");
+        st16(np2tbl + 65 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_BIN);
+        st32(np2tbl + 65 * SFENTRY.SIZEOF + SFENTRY.arg1, Iocore.pegc);
+        st32(np2tbl + 65 * SFENTRY.SIZEOF + SFENTRY.arg2, _PEGC.SIZEOF);
+        stz(np2tbl + 66 * SFENTRY.SIZEOF + SFENTRY.index, "TERMINATE");
+        st16(np2tbl + 66 * SFENTRY.SIZEOF + SFENTRY.type, Statsave.STATFLAG_TERM);
     }
 }

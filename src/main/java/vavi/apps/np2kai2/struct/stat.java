@@ -10,7 +10,7 @@ public final class stat {
 
     private stat() {}
 
-    public static final int SIZEOF = 64;
+    public static final int SIZEOF = 80;
 
     /** u32 */
     public static final int st_dev = 0;
@@ -30,4 +30,6 @@ public final class stat {
     public static final int st_ctime = 48;
     /** s64 */
     public static final int st_birthtime = 56;
+    /** struct timespec */
+    public static final int st_birthtimespec = 64;
 }

@@ -1622,7 +1622,7 @@ public final class Ymfm_opl {
      */
     public static void ymf262_generate(int this_, int output, int numsamples, int lpHasdata) {
         int hasdata = 0;
-        for (int samp = 0; Integer.compareUnsigned(samp, numsamples) < 0; samp++, output += ymfm_output_1.SIZEOF) {
+        for (int samp = 0; Integer.compareUnsigned(samp, numsamples) < 0; samp++, output += ymfm_output_4.SIZEOF) {
             // clock the system
             Ymfm_fm_ipp.fm_engine_base_opl_registers_base_3_clock(this_ + ymf262.m_fm, Ymfm_fm_h.fm_engine_base_opl_registers_base_3_ALL_CHANNELS);
             // update the FM content; mixing details for YMF262 need verification
@@ -1790,7 +1790,7 @@ public final class Ymfm_opl {
      */
     public static void ymf289b_generate(int this_, int output, int numsamples) {
         final int fp = enter(16);
-        for (int samp = 0; Integer.compareUnsigned(samp, numsamples) < 0; samp++, output += ymfm_output_1.SIZEOF) {
+        for (int samp = 0; Integer.compareUnsigned(samp, numsamples) < 0; samp++, output += ymfm_output_4.SIZEOF) {
             // clock the system
             Ymfm_fm_ipp.fm_engine_base_opl_registers_base_3_clock(this_ + ymf289b.m_fm, Ymfm_fm_h.fm_engine_base_opl_registers_base_3_ALL_CHANNELS);
             // update the FM content; mixing details for YMF262 need verification
@@ -2036,7 +2036,7 @@ public final class Ymfm_opl {
         int pcm_r = lds16(generate_s_mix_scale + Ymfm_pcm_h.pcm_registers_mix_pcm_r(Ymfm_pcm_h.pcm_engine_regs(this_ + ymf278b.m_pcm)) * 2);
         int fm_l = lds16(generate_s_mix_scale + Ymfm_pcm_h.pcm_registers_mix_fm_l(Ymfm_pcm_h.pcm_engine_regs(this_ + ymf278b.m_pcm)) * 2);
         int fm_r = lds16(generate_s_mix_scale + Ymfm_pcm_h.pcm_registers_mix_fm_r(Ymfm_pcm_h.pcm_engine_regs(this_ + ymf278b.m_pcm)) * 2);
-        for (int samp = 0; Integer.compareUnsigned(samp, ld32(numsamples_p)) < 0; samp++, output += ymfm_output_1.SIZEOF) {
+        for (int samp = 0; Integer.compareUnsigned(samp, ld32(numsamples_p)) < 0; samp++, output += ymfm_output_6.SIZEOF) {
             // clock the system
             st32(this_ + ymf278b.m_fm_pos, ld32(this_ + ymf278b.m_fm_pos) + Ymfm_opl_h.ymf278b_FM_EXTRA_SAMPLE_STEP);
             if (Integer.compareUnsigned(ld32(this_ + ymf278b.m_fm_pos), Ymfm_opl_h.ymf278b_FM_EXTRA_SAMPLE_THRESH) >= 0) {
@@ -2148,7 +2148,7 @@ public final class Ymfm_opl {
      * generate - generate one sample of sound
      */
     public static void opll_base_generate(int this_, int output, int numsamples) {
-        for (int samp = 0; Integer.compareUnsigned(samp, numsamples) < 0; samp++, output += ymfm_output_1.SIZEOF) {
+        for (int samp = 0; Integer.compareUnsigned(samp, numsamples) < 0; samp++, output += ymfm_output_2.SIZEOF) {
             // clock the system
             Ymfm_fm_ipp.fm_engine_base_opll_registers_clock(this_ + opll_base.m_fm, Ymfm_fm_h.fm_engine_base_opll_registers_ALL_CHANNELS);
             // update the FM content; OPLL has a built-in 9-bit DAC

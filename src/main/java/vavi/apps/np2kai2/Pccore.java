@@ -21,6 +21,8 @@ import vavi.apps.np2kai2.fdd.Sxsi;
 import vavi.apps.np2kai2.fdd.Sxsi_h;
 import vavi.apps.np2kai2.font.Font;
 import vavi.apps.np2kai2.generic.Hostdrv;
+import vavi.apps.np2kai2.generic.Hostdrv9x;
+import vavi.apps.np2kai2.generic.Hostdrvnt;
 import vavi.apps.np2kai2.i386c.Cpucore;
 import vavi.apps.np2kai2.i386c.Cpumem;
 import vavi.apps.np2kai2.i386c.ia32.Cpu_h;
@@ -555,11 +557,13 @@ public final class Pccore {
         Iocore.iocore_create();
         Ideio.ideio_initialize();
         Hostdrv.hostdrv_initialize();
+        Hostdrvnt.hostdrvNT_initialize();
         Gpibio.gpibio_initialize();
     }
 
     public static void pccore_term() {
         Gpibio.gpibio_shutdown();
+        Hostdrvnt.hostdrvNT_deinitialize();
         Hostdrv.hostdrv_deinitialize();
         sound_term();
         Fmboard.fmboard_destruct();
@@ -818,6 +822,8 @@ public final class Pccore {
         st16(Ia32.i386core + I386CORE.s + I386STAT.cpu_regs + CPU_REGS.eip + REG32.w + REG32_anon_2.w, 0xfff0);
         Sysmng.sysmng_cpureset();
         Hostdrv.hostdrv_reset();
+        Hostdrvnt.hostdrvNT_reset();
+        Hostdrv9x.hostdrv9x_reset();
         Timing.timing_reset();
         Soundmng.soundmng_play();
         // エミュレーション速度セット
@@ -1040,6 +1046,8 @@ public final class Pccore {
                 // XXX: Win9xの再起動で必要
                 Hostdrv.hostdrv_reset();
                 // XXX: Win9xの再起動で必要
+                Hostdrv9x.hostdrv9x_reset();
+                Hostdrvnt.hostdrvNT_reset();
                 // XXX: Win9xの再起動で必要
                 Pcidev.pcidev_basereset();
                 // XXX: Win9xの再起動で必要

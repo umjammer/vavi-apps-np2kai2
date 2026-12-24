@@ -1,5 +1,21 @@
 package vavi.apps.np2kai2.rt;
 
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.DirectoryNotEmptyException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileStore;
+import java.nio.file.FileSystemException;
+import java.nio.file.InvalidPathException;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.NotDirectoryException;
+import java.nio.file.OpenOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
@@ -31,7 +47,9 @@ import java.util.concurrent.locks.LockSupport;
 
 import vavi.apps.np2kai2.struct.dirent;
 import vavi.apps.np2kai2.struct.stat;
+import vavi.apps.np2kai2.struct.statvfs;
 import vavi.apps.np2kai2.struct.termios;
+import vavi.apps.np2kai2.struct.timespec;
 import vavi.apps.np2kai2.struct.timeval;
 import vavi.apps.np2kai2.struct.tm;
 
@@ -185,6 +203,17 @@ public final class Libc {
             if (mem[p] == 0) return 0;
         }
     }
+
+    public static int strrchr(int p, int c) {
+        int r = 0;
+        for (;; p++) {
+            if (mem[p] == (byte) c) r = p;
+            if (mem[p] == 0) return r;
+        }
+    }
+
+    /** as the "C" locale */
+    public static int towupper(int c) { return c >= 'a' && c <= 'z' ? c - 0x20 : c; }
 
     public static int strdup(int s) {
         int p = malloc(strlen(s) + 1);
@@ -427,7 +456,7 @@ public final class Libc {
     /** buffered random access file */
     private static final class CFile {
         final RandomAccessFile f;
-        final Path path;
+        Path path;
         final boolean append;
         final byte[] buf = new byte[8192];
         /** file position of the buffer */
@@ -449,8 +478,8 @@ public final class Libc {
         }
 
         synchronized void seek(long p) throws IOException {
+            flush(); // as fseek(3), others (the host drive) look at the file size
             if (p >= base && p <= base + len) { pos = (int) (p - base); return; }
-            flush();
             base = p;
             len = pos = 0;
         }
@@ -634,6 +663,7 @@ public final class Libc {
 
     public static int fsync(int fd) {
         try {
+            if (devices.get(fd) instanceof FdFile f) { if (f.ch != null) f.ch.force(true); return 0; }
             file(fd).flush();
             file(fd).f.getFD().sync();
             return 0;
@@ -644,6 +674,7 @@ public final class Libc {
 
     public static int ftruncate(int fd, long length) {
         try {
+            if (devices.get(fd) instanceof FdFile f) { f.truncate(length); return 0; }
             CFile f = file(fd);
             long pos = f.tell();
             f.flush();
@@ -667,42 +698,136 @@ public final class Libc {
         }
     }
 
+    /** access, modification */
+    public static int futimens(int fd, int ts) {
+        try {
+            Path p = devices.get(fd) instanceof FdFile f ? f.path : file(fd).path;
+            if (!(devices.get(fd) instanceof FdFile)) fflush(fd);
+            Files.getFileAttributeView(p, java.nio.file.attribute.BasicFileAttributeView.class).setTimes(timeNs(ts + timespec.SIZEOF), timeNs(ts), null);
+            return 0;
+        } catch (IOException | RuntimeException e) {
+            return error(e);
+        }
+    }
+
+    private static FileTime timeNs(int ts) { return FileTime.from(Instant.ofEpochSecond(ld64(ts + timespec.tv_sec), ld32(ts + timespec.tv_nsec))); }
+
     private static FileTime time(int tv) {
         return FileTime.from(Instant.ofEpochSecond(ld64(tv + timeval.tv_sec), ld32(tv + timeval.tv_usec) * 1000L));
     }
+
+    public static int errno;
+
+    /** sets errno @return -1 */
+    private static int error(java.lang.Exception e) {
+        String m = e instanceof FileSystemException f && f.getReason() != null ? f.getReason() : String.valueOf(e.getMessage());
+        errno = switch (e) {
+            case NoSuchFileException _ -> 2;
+            case java.io.FileNotFoundException _ -> 2;
+            case FileAlreadyExistsException _ -> 17;
+            case DirectoryNotEmptyException _ -> 66;
+            case NotDirectoryException _ -> 20;
+            case AccessDeniedException _ -> 13;
+            case AtomicMoveNotSupportedException _ -> 18;
+            case InvalidPathException _ -> 22;
+            default -> {
+                for (int i = 0; i < REASON.length; i++) if (m.contains(REASON[i])) yield REASON_NO[i];
+                yield 5;
+            }
+        };
+        return -1;
+    }
+
+    private static final String[] REASON = {"Permission denied", "not permitted", "Not a directory", "Is a directory", "not empty", "No space", "Read-only", "name too long", "Too many open", "Invalid argument", "busy", "Too many levels"};
+    private static final int[] REASON_NO = {13, 1, 20, 21, 66, 28, 30, 63, 24, 22, 16, 62};
 
     public static int remove(int name) {
         try {
             Files.delete(path(name));
             return 0;
         } catch (IOException | RuntimeException e) {
-            return -1;
+            return error(e);
         }
     }
 
-    public static int rmdir(int name) { return Files.isDirectory(path(name), LinkOption.NOFOLLOW_LINKS) ? remove(name) : -1; }
+    public static int unlink(int name) {
+        if (!Files.isDirectory(path(name), LinkOption.NOFOLLOW_LINKS)) return remove(name);
+        errno = 1;
+        return -1;
+    }
+
+    public static int rmdir(int name) {
+        Path p = path(name);
+        if (Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) return remove(name);
+        errno = Files.exists(p, LinkOption.NOFOLLOW_LINKS) ? 20 : 2;
+        return -1;
+    }
+
+    public static int chmod(int name, int mode) {
+        Path p = path(name);
+        try {
+            if (p.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+                Set<PosixFilePermission> s = EnumSet.noneOf(PosixFilePermission.class);
+                for (PosixFilePermission v : PosixFilePermission.values()) if ((mode & 0400 >> v.ordinal()) != 0) s.add(v);
+                Files.setPosixFilePermissions(p, s);
+            } else if (!p.toFile().setWritable((mode & 0200) != 0)) {
+                errno = 13;
+                return -1;
+            }
+            return 0;
+        } catch (IOException | RuntimeException e) {
+            return error(e);
+        }
+    }
+
+    public static int getcwd(int buf, int size) {
+        byte[] b = Path.of("").toAbsolutePath().toString().getBytes(StandardCharsets.UTF_8);
+        if (b.length >= size) { errno = 34; return 0; }
+        System.arraycopy(b, 0, mem, buf, b.length);
+        st8(buf + b.length, 0);
+        return buf;
+    }
+
+    public static int statvfs(int name, int v) {
+        try {
+            FileStore s = Files.getFileStore(path(name));
+            long bs = 4096;
+            try { bs = s.getBlockSize(); } catch (UnsupportedOperationException _) {}
+            fill(v, 0, statvfs.SIZEOF);
+            st32(v + statvfs.f_bsize, (int) bs);
+            st32(v + statvfs.f_frsize, (int) bs);
+            st64(v + statvfs.f_blocks, s.getTotalSpace() / bs);
+            st64(v + statvfs.f_bfree, s.getUnallocatedSpace() / bs);
+            st64(v + statvfs.f_bavail, s.getUsableSpace() / bs);
+            return 0;
+        } catch (IOException | RuntimeException e) {
+            return error(e);
+        }
+    }
 
     public static int mkdir(int name, int mode) {
         try {
             Files.createDirectory(path(name));
             return 0;
         } catch (IOException | RuntimeException e) {
-            return -1;
+            return error(e);
         }
     }
 
     public static int rename(int from, int to) {
         try {
-            try {
-                Files.move(path(from), path(to), StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                return -1;
-            }
+            Path f = path(from), t = path(to);
+            Files.move(f, t, StandardCopyOption.ATOMIC_MOVE);
+            // opened files follow
+            for (CFile c : files.values()) if (c.path.startsWith(f)) c.path = moved(c.path, f, t);
+            for (Device d : devices.values()) if (d instanceof FdFile c && c.path.startsWith(f)) c.path = moved(c.path, f, t);
             return 0;
         } catch (IOException | RuntimeException e) {
-            return -1;
+            return error(e);
         }
     }
+
+    private static Path moved(Path p, Path from, Path to) { return p.equals(from) ? to : to.resolve(from.relativize(p)); }
 
     // ---- stat
 
@@ -710,21 +835,38 @@ public final class Libc {
         try {
             BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class, opts);
             fill(sb, 0, stat.SIZEOF);
-            int mode = a.isDirectory() ? 0040000 : a.isSymbolicLink() ? 0120000 : a.isRegularFile() ? 0100000 : 0020000;
-            if (Files.isReadable(p)) mode |= 0444;
-            if (Files.isWritable(p)) mode |= 0200;
-            if (a.isDirectory() || Files.isExecutable(p)) mode |= 0111;
+            int mode, dev = 0, nlink = 1;
+            long ino;
+            if (p.getFileSystem().supportedFileAttributeViews().contains("unix")) {
+                Map<String, Object> u = Files.readAttributes(p, "unix:mode,dev,ino,nlink", opts);
+                mode = (Integer) u.get("mode");
+                dev = (int) (long) (Long) u.get("dev");
+                ino = (Long) u.get("ino");
+                nlink = (Integer) u.get("nlink");
+            } else {
+                mode = a.isDirectory() ? 0040000 : a.isSymbolicLink() ? 0120000 : a.isRegularFile() ? 0100000 : 0020000;
+                if (Files.isReadable(p)) mode |= 0444;
+                if (Files.isWritable(p)) mode |= 0200;
+                if (a.isDirectory() || Files.isExecutable(p)) mode |= 0111;
+                // the file systems of windows are case insensitive
+                String n = p.toAbsolutePath().normalize().toString().toLowerCase(java.util.Locale.ROOT);
+                ino = n.hashCode() & 0xffff_ffffL | (long) new StringBuilder(n).reverse().toString().hashCode() << 32;
+            }
             st32(sb + stat.st_mode, mode);
-            st32(sb + stat.st_nlink, 1);
-            st64(sb + stat.st_ino, a.fileKey() == null ? p.hashCode() : a.fileKey().hashCode());
+            st32(sb + stat.st_dev, dev);
+            st32(sb + stat.st_nlink, nlink);
+            st64(sb + stat.st_ino, ino);
             st64(sb + stat.st_size, a.size());
-            st64(sb + stat.st_atime, a.lastAccessTime().to(java.util.concurrent.TimeUnit.SECONDS));
-            st64(sb + stat.st_mtime, a.lastModifiedTime().to(java.util.concurrent.TimeUnit.SECONDS));
-            st64(sb + stat.st_ctime, a.lastModifiedTime().to(java.util.concurrent.TimeUnit.SECONDS));
-            st64(sb + stat.st_birthtime, a.creationTime().to(java.util.concurrent.TimeUnit.SECONDS));
+            st64(sb + stat.st_atime, a.lastAccessTime().toInstant().getEpochSecond());
+            st64(sb + stat.st_mtime, a.lastModifiedTime().toInstant().getEpochSecond());
+            st64(sb + stat.st_ctime, a.lastModifiedTime().toInstant().getEpochSecond());
+            Instant birth = a.creationTime().toInstant();
+            st64(sb + stat.st_birthtime, birth.getEpochSecond());
+            st64(sb + stat.st_birthtimespec + timespec.tv_sec, birth.getEpochSecond());
+            st32(sb + stat.st_birthtimespec + timespec.tv_nsec, birth.getNano());
             return 0;
         } catch (IOException | RuntimeException e) {
-            return -1;
+            return error(e);
         }
     }
 
@@ -732,6 +874,7 @@ public final class Libc {
     public static int lstat(int name, int sb) { return stat(path(name), sb, LinkOption.NOFOLLOW_LINKS); }
 
     public static int fstat(int fd, int sb) {
+        if (devices.get(fd) instanceof FdFile f) return f.stat(sb);
         CFile f = file(fd);
         if (f == null) return -1;
         fflush(fd);
@@ -752,6 +895,7 @@ public final class Libc {
         try (DirectoryStream<Path> s = Files.newDirectoryStream(d.path)) {
             for (Path p : s) d.names.add(p.getFileName().toString());
         } catch (IOException | RuntimeException e) {
+            error(e);
             return 0;
         }
         d.ent = malloc(dirent.SIZEOF);
@@ -792,8 +936,18 @@ public final class Libc {
 
     private static final int tmbuf = alloc(tm.SIZEOF, 4);
 
-    public static int localtime(int t) {
-        ZonedDateTime d = Instant.ofEpochSecond(ld64(t)).atZone(ZoneId.systemDefault());
+    public static int localtime(int t) { return localtime_r(t, tmbuf); }
+    public static int localtime_r(int t, int r) { return tm(t, r, ZoneId.systemDefault()); }
+    public static int gmtime_r(int t, int r) { return tm(t, r, java.time.ZoneOffset.UTC); }
+
+    private static int tm(int t, int tmbuf, ZoneId zone) {
+        ZonedDateTime d;
+        try {
+            d = Instant.ofEpochSecond(ld64(t)).atZone(zone);
+        } catch (DateTimeException e) {
+            errno = 84;
+            return 0;
+        }
         st32(tmbuf + tm.tm_sec, d.getSecond());
         st32(tmbuf + tm.tm_min, d.getMinute());
         st32(tmbuf + tm.tm_hour, d.getHour());
@@ -867,8 +1021,82 @@ public final class Libc {
     /**
      * @param name "/dev/..." or a name of a midi device of javax.sound.midi
      */
+    private static final int O_CREAT = 0x200, O_TRUNC = 0x400, O_EXCL = 0x800;
+
+    /** a file descriptor of a regular file or a directory */
+    private static final class FdFile implements Device {
+        /** null: a directory */
+        final FileChannel ch;
+        Path path;
+        /** the last known status, the file may be deleted while it is opened */
+        final byte[] last = new byte[stat.SIZEOF];
+
+        FdFile(Path path, int flags) throws IOException {
+            this.path = path;
+            if (Files.isDirectory(path)) {
+                if ((flags & 3) != 0) throw new FileSystemException(path.toString(), null, "Is a directory");
+                ch = null;
+            } else {
+                Set<OpenOption> o = new HashSet<>();
+                if ((flags & 3) != 1) o.add(StandardOpenOption.READ);
+                if ((flags & 3) != 0) o.add(StandardOpenOption.WRITE);
+                if ((flags & (O_CREAT | O_EXCL)) == (O_CREAT | O_EXCL)) Files.createFile(path);
+                else if ((flags & O_CREAT) != 0 && !Files.exists(path)) Files.createFile(path);
+                ch = FileChannel.open(path, o);
+                if ((flags & O_TRUNC) != 0 && (flags & 3) != 0) ch.truncate(0);
+            }
+        }
+
+        @Override public int available() throws IOException { return (int) Math.min(ch.size() - ch.position(), Integer.MAX_VALUE); }
+        @Override public int read(byte[] b, int off, int len) throws IOException { return Math.max(0, ch.read(ByteBuffer.wrap(b, off, len))); }
+        @Override public int write(byte[] b, int off, int len) throws IOException { return ch.write(ByteBuffer.wrap(b, off, len)); }
+        @Override public void close() throws IOException { if (ch != null) ch.close(); }
+
+        void truncate(long length) throws IOException {
+            long pos = ch.position();
+            if (length > ch.size()) ch.write(ByteBuffer.allocate(1), length - 1);
+            else ch.truncate(length);
+            ch.position(pos);
+        }
+
+        int stat(int sb) {
+            long ino = ByteBuffer.wrap(last).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong(stat.st_ino);
+            if (Libc.stat(path, sb) == 0 && (ino == 0 || ino == ld64(sb + stat.st_ino))) {
+                System.arraycopy(mem, sb, last, 0, last.length);
+                return 0;
+            }
+            System.arraycopy(last, 0, mem, sb, last.length);
+            try {
+                if (ch != null) st64(sb + stat.st_size, ch.size());
+            } catch (IOException e) {
+                return error(e);
+            }
+            return 0;
+        }
+    }
+
+    public static long lseek(int fd, long off, int whence) {
+        try {
+            if (!(devices.get(fd) instanceof FdFile f) || f.ch == null) { errno = 29; return -1; }
+            long p = off + (whence == 1 ? f.ch.position() : whence == 2 ? f.ch.size() : 0);
+            if (p < 0) { errno = 22; return -1; }
+            f.ch.position(p);
+            return p;
+        } catch (IOException e) {
+            return error(e);
+        }
+    }
+
     public static int open(int name, int flags, int va) {
         String n = str(name);
+        try {
+            if (n.indexOf('/') >= 0 && !n.startsWith("/dev/")) {
+                devices.put(nextFd, new FdFile(Path.of(n), flags));
+                return nextFd++;
+            }
+        } catch (IOException | RuntimeException e) {
+            return error(e);
+        }
         try {
             Device d;
             if (n.startsWith("/dev/tty") || n.startsWith("/dev/cu")) d = new Tty(n);
@@ -897,8 +1125,8 @@ public final class Libc {
         Device d = devices.get(fd);
         try {
             return d == null ? -1 : d.read(mem, p, n);
-        } catch (IOException e) {
-            return -1;
+        } catch (IOException | RuntimeException e) {
+            return error(e);
         }
     }
 
@@ -906,8 +1134,8 @@ public final class Libc {
         Device d = devices.get(fd);
         try {
             return d == null ? -1 : d.write(mem, p, n);
-        } catch (IOException e) {
-            return -1;
+        } catch (IOException | RuntimeException e) {
+            return error(e);
         }
     }
 

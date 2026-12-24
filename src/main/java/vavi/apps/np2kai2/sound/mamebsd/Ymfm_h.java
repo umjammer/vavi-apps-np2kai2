@@ -431,15 +431,11 @@ public final class Ymfm_h {
     }
 
     public static void ymfm_saved_state_save_restore_unsigned_char_48(int this_, int data) {
-        final int fp = enter(16);
-        final int data_p = fp + 0;
-        st32(data_p, data);
         if (ymfm_saved_state_saving(this_) != 0) {
-            ymfm_saved_state_save_unsigned_char_48(this_, data_p);
+            ymfm_saved_state_save_unsigned_char_48(this_, data);
         } else {
-            ymfm_saved_state_restore_unsigned_char_48(this_, data_p);
+            ymfm_saved_state_restore_unsigned_char_48(this_, data);
         }
-        leave(fp + 16);
     }
 
     public static void ymfm_saved_state_save_restore_unsigned_int(int this_, int data) {
@@ -459,15 +455,11 @@ public final class Ymfm_h {
     }
 
     public static void ymfm_saved_state_save_restore_unsigned_char_17(int this_, int data) {
-        final int fp = enter(16);
-        final int data_p = fp + 0;
-        st32(data_p, data);
         if (ymfm_saved_state_saving(this_) != 0) {
-            ymfm_saved_state_save_unsigned_char_17(this_, data_p);
+            ymfm_saved_state_save_unsigned_char_17(this_, data);
         } else {
-            ymfm_saved_state_restore_unsigned_char_17(this_, data_p);
+            ymfm_saved_state_restore_unsigned_char_17(this_, data);
         }
-        leave(fp + 16);
     }
 
     public static void ymfm_saved_state_save_unsigned_char_48(int this_, int data) {
@@ -637,15 +629,11 @@ public final class Ymfm_h {
     }
 
     public static void ymfm_saved_state_save_restore_unsigned_char_64(int this_, int data) {
-        final int fp = enter(16);
-        final int data_p = fp + 0;
-        st32(data_p, data);
         if (ymfm_saved_state_saving(this_) != 0) {
-            ymfm_saved_state_save_unsigned_char_64(this_, data_p);
+            ymfm_saved_state_save_unsigned_char_64(this_, data);
         } else {
-            ymfm_saved_state_restore_unsigned_char_64(this_, data_p);
+            ymfm_saved_state_restore_unsigned_char_64(this_, data);
         }
-        leave(fp + 16);
     }
 
     public static void ymfm_saved_state_save_restore_bool(int this_, int data) {
@@ -657,27 +645,19 @@ public final class Ymfm_h {
     }
 
     public static void ymfm_saved_state_save_restore_unsigned_char_512(int this_, int data) {
-        final int fp = enter(16);
-        final int data_p = fp + 0;
-        st32(data_p, data);
         if (ymfm_saved_state_saving(this_) != 0) {
-            ymfm_saved_state_save_unsigned_char_512(this_, data_p);
+            ymfm_saved_state_save_unsigned_char_512(this_, data);
         } else {
-            ymfm_saved_state_restore_unsigned_char_512(this_, data_p);
+            ymfm_saved_state_restore_unsigned_char_512(this_, data);
         }
-        leave(fp + 16);
     }
 
     public static void ymfm_saved_state_save_restore_unsigned_char_256(int this_, int data) {
-        final int fp = enter(16);
-        final int data_p = fp + 0;
-        st32(data_p, data);
         if (ymfm_saved_state_saving(this_) != 0) {
-            ymfm_saved_state_save_unsigned_char_256(this_, data_p);
+            ymfm_saved_state_save_unsigned_char_256(this_, data);
         } else {
-            ymfm_saved_state_restore_unsigned_char_256(this_, data_p);
+            ymfm_saved_state_restore_unsigned_char_256(this_, data);
         }
-        leave(fp + 16);
     }
 
     public static void ymfm_saved_state_save_unsigned_char_64(int this_, int data) {
@@ -786,27 +766,19 @@ public final class Ymfm_h {
     }
 
     public static void ymfm_saved_state_save_restore_unsigned_char_16(int this_, int data) {
-        final int fp = enter(16);
-        final int data_p = fp + 0;
-        st32(data_p, data);
         if (ymfm_saved_state_saving(this_) != 0) {
-            ymfm_saved_state_save_unsigned_char_16(this_, data_p);
+            ymfm_saved_state_save_unsigned_char_16(this_, data);
         } else {
-            ymfm_saved_state_restore_unsigned_char_16(this_, data_p);
+            ymfm_saved_state_restore_unsigned_char_16(this_, data);
         }
-        leave(fp + 16);
     }
 
     public static void ymfm_saved_state_save_restore_unsigned_int_3(int this_, int data) {
-        final int fp = enter(16);
-        final int data_p = fp + 0;
-        st32(data_p, data);
         if (ymfm_saved_state_saving(this_) != 0) {
-            ymfm_saved_state_save_unsigned_int_3(this_, data_p);
+            ymfm_saved_state_save_unsigned_int_3(this_, data);
         } else {
-            ymfm_saved_state_restore_unsigned_int_3(this_, data_p);
+            ymfm_saved_state_restore_unsigned_int_3(this_, data);
         }
-        leave(fp + 16);
     }
 
     public static void ymfm_saved_state_save_unsigned_char_16(int this_, int data) {

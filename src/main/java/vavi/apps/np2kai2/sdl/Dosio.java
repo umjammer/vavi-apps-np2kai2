@@ -90,17 +90,17 @@ public final class Dosio {
     }
 
     public static long file_getsize(int handle) {
-        final int fp = enter(64);
+        final int fp = enter(80);
         final int sb = fp + 0;
         if (Libc.fstat(Libc.fileno(handle), sb) == 0) {
-            return leave(fp + 64, ld64(sb + stat.st_size));
+            return leave(fp + 80, ld64(sb + stat.st_size));
         }
-        leave(fp + 64);
+        leave(fp + 80);
         return 0L;
     }
 
     public static int file_attr(int path) {
-        final int fp = enter(64);
+        final int fp = enter(80);
         int attr = 0;
         final int sb = fp + 0;
         if (Libc.stat(path, sb) == 0) {
@@ -111,7 +111,7 @@ public final class Dosio {
                 attr = (short) (attr | Dosio_h.FILEATTR_READONLY);
             }
         }
-        leave(fp + 64);
+        leave(fp + 80);
         return attr;
     }
 
@@ -135,15 +135,15 @@ public final class Dosio {
     }
 
     public static int file_getdatetime(int handle, int dosdate, int dostime) {
-        final int fp = enter(64);
+        final int fp = enter(80);
         final int sb = fp + 0;
         if (Libc.fstat(Libc.fileno(handle), sb) == 0) {
             if (cnv_sttime(sb + stat.st_mtime, dosdate, dostime) == Common_h.SUCCESS) {
-                leave(fp + 64);
+                leave(fp + 80);
                 return 0;
             }
         }
-        leave(fp + 64);
+        leave(fp + 80);
         return -1;
     }
 
@@ -162,11 +162,11 @@ public final class Dosio {
     }
 
     public static int file_setdatetime(int handle, int dosdate, int dostime) {
-        final int fp = enter(144);
+        final int fp = enter(160);
         final int tmv = fp + 0;
         long mtime = 0;
         if (handle == 0 || dosdate == 0 || dostime == 0) {
-            leave(fp + 144);
+            leave(fp + 160);
             return -1;
         }
         Libc.memset(tmv, 0, tm.SIZEOF);
@@ -179,22 +179,22 @@ public final class Dosio {
         st32(tmv + tm.tm_isdst, -1);
         mtime = Libc.mktime(tmv);
         if (mtime == (long) (-1)) {
-            leave(fp + 144);
+            leave(fp + 160);
             return -1;
         }
         // libretro's VFS has no facility to change an open file's mtime
         {
             final int sb = fp + 40;
-            final int tv = fp + 104;
+            final int tv = fp + 120;
             if (Libc.fstat(Libc.fileno(handle), sb) != 0) {
-                leave(fp + 144);
+                leave(fp + 160);
                 return -1;
             }
             st64(tv + timeval.tv_sec, ld64(sb + stat.st_atime));
             st32(tv + timeval.tv_usec, 0);
             st64(tv + 1 * timeval.SIZEOF + timeval.tv_sec, mtime);
             st32(tv + 1 * timeval.SIZEOF + timeval.tv_usec, 0);
-            return leave(fp + 144, Libc.futimes(Libc.fileno(handle), tv) == 0 ? 0 : -1);
+            return leave(fp + 160, Libc.futimes(Libc.fileno(handle), tv) == 0 ? 0 : -1);
         }
     }
 
@@ -206,9 +206,9 @@ public final class Dosio {
     }
 
     public static int file_islink(int path) {
-        final int fp = enter(64);
+        final int fp = enter(80);
         final int sb = fp + 0;
-        return leave(fp + 64, Libc.lstat(path, sb) == 0 && (ld32(sb + stat.st_mode) & 0170000) == 0120000 ? (1 == 1 ? 1 : 0) : 1 == 0 ? 1 : 0);
+        return leave(fp + 80, Libc.lstat(path, sb) == 0 && (ld32(sb + stat.st_mode) & 0170000) == 0120000 ? (1 == 1 ? 1 : 0) : 1 == 0 ? 1 : 0);
     }
 
     public static int file_infoislink(int fli, int path) {
@@ -225,10 +225,10 @@ public final class Dosio {
     }
 
     public static int file_getinfo(int path, int fli) {
-        final int fp = enter(64);
+        final int fp = enter(80);
         final int sb = fp + 0;
         if (Libc.stat(path, sb) != 0) {
-            leave(fp + 64);
+            leave(fp + 80);
             return Common_h.FAILURE;
         }
         if (fli != 0) {
@@ -245,7 +245,7 @@ public final class Dosio {
             Milstr.milutf8_ncpy(fli + FLINFO.path, file_getname(path), 4096);
             st8(fli + FLINFO.shortpath, 0);
         }
-        leave(fp + 64);
+        leave(fp + 80);
         return Common_h.SUCCESS;
     }
 
@@ -328,13 +328,13 @@ public final class Dosio {
     }
 
     public static int file_listnext(int hdl, int fli) {
-        final int fp = enter(4160);
+        final int fp = enter(4176);
         final int buf = fp + 0;
         int de = 0;
         final int sb = fp + 4096;
         de = Libc.readdir(ld32(hdl + _FLISTH.hdl));
         if (de == 0) {
-            leave(fp + 4160);
+            leave(fp + 4176);
             return Common_h.FAILURE;
         }
         if (fli != 0) {
@@ -358,7 +358,7 @@ public final class Dosio {
             }
             Milstr.milutf8_ncpy(fli + FLINFO.path, de + dirent.d_name, 4096);
         }
-        leave(fp + 4160);
+        leave(fp + 4176);
         return Common_h.SUCCESS;
     }
 

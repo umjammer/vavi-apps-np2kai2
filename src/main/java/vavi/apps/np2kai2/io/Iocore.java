@@ -8,6 +8,8 @@ import vavi.apps.np2kai2.cbus.Cs4231io;
 import vavi.apps.np2kai2.cbus.Ideio;
 import vavi.apps.np2kai2.cbus.Smpu98;
 import vavi.apps.np2kai2.common.Lstarray;
+import vavi.apps.np2kai2.generic.Hostdrv9x;
+import vavi.apps.np2kai2.generic.Hostdrvnt;
 import vavi.apps.np2kai2.i386c.ia32.Ia32;
 import vavi.apps.np2kai2.network.Lgy98;
 import vavi.apps.np2kai2.rt.Fn;
@@ -103,7 +105,7 @@ public final class Iocore {
     public static final int iocore = alloc(_IOCORE.SIZEOF, 4);
     public static final int ioterminate = alloc(256, 4);
     public static final int resetfn = alloc(92, 4);
-    public static final int bindfn = alloc(96, 4);
+    public static final int bindfn = alloc(104, 4);
 
     public static final int fp_attachcmninp = fn((Fn.I_II) Iocore::attachcmninp);
     public static final int fp_attachcmnout = fn((Fn.I_II) Iocore::attachcmnout);
@@ -119,7 +121,7 @@ public final class Iocore {
                 Egc.fp_egc_reset, Np2sysp.fp_np2sysp_reset, Necio.fp_necio_reset, Epsonio.fp_epsonio_reset, Emsio.fp_emsio_reset, Pcidev.fp_pcidev_reset, Ga1280a.fp_ga1280a_reset);
         init32(bindfn,
                 Cgrom.fp_cgrom_bind, Cpuio.fp_cpuio_bind, Crtc.fp_crtc_bind, Dmac.fp_dmac_bind, Gdc.fp_gdc_bind, Fdc.fp_fdc_bind, Serial.fp_keyboard_bind, Nmiio.fp_nmiio_bind, Pic.fp_pic_bind, Printif.fp_printif_bind, Serial.fp_rs232c_bind, Sysport.fp_systemport_bind, Upd4990.fp_uPD4990_bind, Fdd320.fp_fdd320_bind, Pit.fp_itimer_bind, Mouseif.fp_mouseif_bind,
-                Artic.fp_artic_bind, Egc.fp_egc_bind, Np2sysp.fp_np2sysp_bind, Necio.fp_necio_bind, Epsonio.fp_epsonio_bind, Emsio.fp_emsio_bind, Pcidev.fp_pcidev_bind, Ga1280a.fp_ga1280a_bind);
+                Artic.fp_artic_bind, Egc.fp_egc_bind, Np2sysp.fp_np2sysp_bind, Necio.fp_necio_bind, Epsonio.fp_epsonio_bind, Emsio.fp_emsio_bind, Pcidev.fp_pcidev_bind, Hostdrvnt.fp_hostdrvNT_bind, Hostdrv9x.fp_hostdrv9x_bind, Ga1280a.fp_ga1280a_bind);
     }
 
     /**
@@ -512,7 +514,7 @@ public final class Iocore {
 
     public static void iocore_bind() {
         st32(iocore + _IOCORE.busclock, ld32(Pccore.pccore + PCCORE.multiple));
-        iocore_cbbind(bindfn, 96 / 4);
+        iocore_cbbind(bindfn, 104 / 4);
     }
 
     public static void iocore_out8(int port, int dat) {

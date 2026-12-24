@@ -1713,7 +1713,7 @@ public final class Ymfm_fm_ipp {
         if (false && (Ymfm_h.debug_GLOBAL_FM_CHANNEL_MASK >>> chnum & 1) != 0) {
             for (int opnum = 0; Integer.compareUnsigned(opnum, Array_std.array_fm_operator_opl_registers_base_1_4u_size(this_ + fm_channel_opl_registers_base_1.m_op)) < 0; opnum++) {
                 if (ld32(Array_std.array_fm_operator_opl_registers_base_1_4u_op_index_2(this_ + fm_channel_opl_registers_base_1.m_op, opnum)) != 0) {
-                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), String_std.string_c_str(Ymfm_opl.opl_registers_base_1_log_keyon(ld32(this_ + fm_channel_opl_registers_base_1.m_regs), ld32(this_ + fm_channel_opl_registers_base_1.m_choffs), Ymfm_fm_h.fm_operator_opl_registers_base_1_opoffs(ld32(Array_std.array_fm_operator_opl_registers_base_1_4u_op_index_2(this_ + fm_channel_opl_registers_base_1.m_op, opnum))), fp + 8)));
+                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), st32a(fp + 8, String_std.string_c_str(Ymfm_opl.opl_registers_base_1_log_keyon(ld32(this_ + fm_channel_opl_registers_base_1.m_regs), ld32(this_ + fm_channel_opl_registers_base_1.m_choffs), Ymfm_fm_h.fm_operator_opl_registers_base_1_opoffs(ld32(Array_std.array_fm_operator_opl_registers_base_1_4u_op_index_2(this_ + fm_channel_opl_registers_base_1.m_op, opnum))), fp + 12))));
                 }
             }
         }
@@ -1950,7 +1950,7 @@ public final class Ymfm_fm_ipp {
         if (false && (Ymfm_h.debug_GLOBAL_FM_CHANNEL_MASK >>> chnum & 1) != 0) {
             for (int opnum = 0; Integer.compareUnsigned(opnum, Array_std.array_fm_operator_opl_registers_base_2_4u_size(this_ + fm_channel_opl_registers_base_2.m_op)) < 0; opnum++) {
                 if (ld32(Array_std.array_fm_operator_opl_registers_base_2_4u_op_index_2(this_ + fm_channel_opl_registers_base_2.m_op, opnum)) != 0) {
-                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), String_std.string_c_str(Ymfm_opl.opl_registers_base_2_log_keyon(ld32(this_ + fm_channel_opl_registers_base_2.m_regs), ld32(this_ + fm_channel_opl_registers_base_2.m_choffs), Ymfm_fm_h.fm_operator_opl_registers_base_2_opoffs(ld32(Array_std.array_fm_operator_opl_registers_base_2_4u_op_index_2(this_ + fm_channel_opl_registers_base_2.m_op, opnum))), fp + 8)));
+                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), st32a(fp + 8, String_std.string_c_str(Ymfm_opl.opl_registers_base_2_log_keyon(ld32(this_ + fm_channel_opl_registers_base_2.m_regs), ld32(this_ + fm_channel_opl_registers_base_2.m_choffs), Ymfm_fm_h.fm_operator_opl_registers_base_2_opoffs(ld32(Array_std.array_fm_operator_opl_registers_base_2_4u_op_index_2(this_ + fm_channel_opl_registers_base_2.m_op, opnum))), fp + 12))));
                 }
             }
         }
@@ -2187,7 +2187,7 @@ public final class Ymfm_fm_ipp {
         if (false && (Ymfm_h.debug_GLOBAL_FM_CHANNEL_MASK >>> chnum & 1) != 0) {
             for (int opnum = 0; Integer.compareUnsigned(opnum, Array_std.array_fm_operator_opl_registers_base_3_4u_size(this_ + fm_channel_opl_registers_base_3.m_op)) < 0; opnum++) {
                 if (ld32(Array_std.array_fm_operator_opl_registers_base_3_4u_op_index_2(this_ + fm_channel_opl_registers_base_3.m_op, opnum)) != 0) {
-                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), String_std.string_c_str(Ymfm_opl.opl_registers_base_3_log_keyon(ld32(this_ + fm_channel_opl_registers_base_3.m_regs), ld32(this_ + fm_channel_opl_registers_base_3.m_choffs), Ymfm_fm_h.fm_operator_opl_registers_base_3_opoffs(ld32(Array_std.array_fm_operator_opl_registers_base_3_4u_op_index_2(this_ + fm_channel_opl_registers_base_3.m_op, opnum))), fp + 8)));
+                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), st32a(fp + 8, String_std.string_c_str(Ymfm_opl.opl_registers_base_3_log_keyon(ld32(this_ + fm_channel_opl_registers_base_3.m_regs), ld32(this_ + fm_channel_opl_registers_base_3.m_choffs), Ymfm_fm_h.fm_operator_opl_registers_base_3_opoffs(ld32(Array_std.array_fm_operator_opl_registers_base_3_4u_op_index_2(this_ + fm_channel_opl_registers_base_3.m_op, opnum))), fp + 12))));
                 }
             }
         }
@@ -2424,7 +2424,7 @@ public final class Ymfm_fm_ipp {
         if (false && (Ymfm_h.debug_GLOBAL_FM_CHANNEL_MASK >>> chnum & 1) != 0) {
             for (int opnum = 0; Integer.compareUnsigned(opnum, Array_std.array_fm_operator_opl_registers_base_4_4u_size(this_ + fm_channel_opl_registers_base_4.m_op)) < 0; opnum++) {
                 if (ld32(Array_std.array_fm_operator_opl_registers_base_4_4u_op_index_2(this_ + fm_channel_opl_registers_base_4.m_op, opnum)) != 0) {
-                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), String_std.string_c_str(Ymfm_opl.opl_registers_base_4_log_keyon(ld32(this_ + fm_channel_opl_registers_base_4.m_regs), ld32(this_ + fm_channel_opl_registers_base_4.m_choffs), Ymfm_fm_h.fm_operator_opl_registers_base_4_opoffs(ld32(Array_std.array_fm_operator_opl_registers_base_4_4u_op_index_2(this_ + fm_channel_opl_registers_base_4.m_op, opnum))), fp + 8)));
+                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), st32a(fp + 8, String_std.string_c_str(Ymfm_opl.opl_registers_base_4_log_keyon(ld32(this_ + fm_channel_opl_registers_base_4.m_regs), ld32(this_ + fm_channel_opl_registers_base_4.m_choffs), Ymfm_fm_h.fm_operator_opl_registers_base_4_opoffs(ld32(Array_std.array_fm_operator_opl_registers_base_4_4u_op_index_2(this_ + fm_channel_opl_registers_base_4.m_op, opnum))), fp + 12))));
                 }
             }
         }
@@ -2661,7 +2661,7 @@ public final class Ymfm_fm_ipp {
         if (false && (Ymfm_h.debug_GLOBAL_FM_CHANNEL_MASK >>> chnum & 1) != 0) {
             for (int opnum = 0; Integer.compareUnsigned(opnum, Array_std.array_fm_operator_opll_registers_4u_size(this_ + fm_channel_opll_registers.m_op)) < 0; opnum++) {
                 if (ld32(Array_std.array_fm_operator_opll_registers_4u_op_index_2(this_ + fm_channel_opll_registers.m_op, opnum)) != 0) {
-                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), String_std.string_c_str(Ymfm_opl.opll_registers_log_keyon(ld32(this_ + fm_channel_opll_registers.m_regs), ld32(this_ + fm_channel_opll_registers.m_choffs), Ymfm_fm_h.fm_operator_opll_registers_opoffs(ld32(Array_std.array_fm_operator_opll_registers_4u_op_index_2(this_ + fm_channel_opll_registers.m_op, opnum))), fp + 8)));
+                    Ymfm_h.debug_log_keyon_char_const_6_char_char_const(s_52e9a34d, Ymfm_h.bitfield(states, opnum, 1) != 0 ? st8a(fp + 0, '+') : st8a(fp + 4, '-'), st32a(fp + 8, String_std.string_c_str(Ymfm_opl.opll_registers_log_keyon(ld32(this_ + fm_channel_opll_registers.m_regs), ld32(this_ + fm_channel_opll_registers.m_choffs), Ymfm_fm_h.fm_operator_opll_registers_opoffs(ld32(Array_std.array_fm_operator_opll_registers_4u_op_index_2(this_ + fm_channel_opll_registers.m_op, opnum))), fp + 12))));
                 }
             }
         }
@@ -2909,11 +2909,11 @@ public final class Ymfm_fm_ipp {
         st32(ld32(this_ + fm_engine_base_opl_registers_base_1.m_intf) + ymfm_interface.m_engine, this_);
         // create the channels
         for (int chnum = 0; Integer.compareUnsigned(chnum, Ymfm_fm_h.fm_engine_base_opl_registers_base_1_CHANNELS) < 0; chnum++) {
-            Memory_std.unique_ptr_fm_channel_opl_registers_base_1_op_assign(this_ + fm_engine_base_opl_registers_base_1.m_channel + chnum * unique_ptr_fm_channel_opl_registers_base_1.SIZEOF, Memory_std.make_unique_fm_channel_opl_registers_base_1_fm_engine_base_opl_registers_base_1_unsigned_int(this_, Ymfm_opl_h.opl_registers_base_1_channel_offset(chnum), fp + 0));
+            Memory_std.unique_ptr_fm_channel_opl_registers_base_1_op_assign(this_ + fm_engine_base_opl_registers_base_1.m_channel + chnum * unique_ptr_fm_channel_opl_registers_base_1.SIZEOF, Memory_std.make_unique_fm_channel_opl_registers_base_1_fm_engine_base_opl_registers_base_1_unsigned_int(this_, st32a(fp + 0, Ymfm_opl_h.opl_registers_base_1_channel_offset(chnum)), fp + 4));
         }
         // create the operators
         for (int opnum = 0; Integer.compareUnsigned(opnum, Ymfm_fm_h.fm_engine_base_opl_registers_base_1_OPERATORS) < 0; opnum++) {
-            Memory_std.unique_ptr_fm_operator_opl_registers_base_1_op_assign(this_ + fm_engine_base_opl_registers_base_1.m_operator + opnum * unique_ptr_fm_operator_opl_registers_base_1.SIZEOF, Memory_std.unique_ptr_fm_operator_opl_registers_base_1_make_unique_fm_operator_opl_registers_base_1_fm_engine_base_opl_registers_base_1_unsigned_int(this_, Ymfm_opl_h.opl_registers_base_1_operator_offset(opnum), fp + 4));
+            Memory_std.unique_ptr_fm_operator_opl_registers_base_1_op_assign(this_ + fm_engine_base_opl_registers_base_1.m_operator + opnum * unique_ptr_fm_operator_opl_registers_base_1.SIZEOF, Memory_std.unique_ptr_fm_operator_opl_registers_base_1_make_unique_fm_operator_opl_registers_base_1_fm_engine_base_opl_registers_base_1_unsigned_int(this_, st32a(fp + 8, Ymfm_opl_h.opl_registers_base_1_operator_offset(opnum)), fp + 12));
         }
         // do the initial operator assignment
         fm_engine_base_opl_registers_base_1_assign_operators(this_);
@@ -3255,11 +3255,11 @@ public final class Ymfm_fm_ipp {
         st32(ld32(this_ + fm_engine_base_opl_registers_base_2.m_intf) + ymfm_interface.m_engine, this_);
         // create the channels
         for (int chnum = 0; Integer.compareUnsigned(chnum, Ymfm_fm_h.fm_engine_base_opl_registers_base_2_CHANNELS) < 0; chnum++) {
-            Memory_std.unique_ptr_fm_channel_opl_registers_base_2_op_assign(this_ + fm_engine_base_opl_registers_base_2.m_channel + chnum * unique_ptr_fm_channel_opl_registers_base_2.SIZEOF, Memory_std.make_unique_fm_channel_opl_registers_base_2_fm_engine_base_opl_registers_base_2_unsigned_int(this_, Ymfm_opl_h.opl_registers_base_2_channel_offset(chnum), fp + 0));
+            Memory_std.unique_ptr_fm_channel_opl_registers_base_2_op_assign(this_ + fm_engine_base_opl_registers_base_2.m_channel + chnum * unique_ptr_fm_channel_opl_registers_base_2.SIZEOF, Memory_std.make_unique_fm_channel_opl_registers_base_2_fm_engine_base_opl_registers_base_2_unsigned_int(this_, st32a(fp + 0, Ymfm_opl_h.opl_registers_base_2_channel_offset(chnum)), fp + 4));
         }
         // create the operators
         for (int opnum = 0; Integer.compareUnsigned(opnum, Ymfm_fm_h.fm_engine_base_opl_registers_base_2_OPERATORS) < 0; opnum++) {
-            Memory_std.unique_ptr_fm_operator_opl_registers_base_2_op_assign(this_ + fm_engine_base_opl_registers_base_2.m_operator + opnum * unique_ptr_fm_operator_opl_registers_base_2.SIZEOF, Memory_std.unique_ptr_fm_operator_opl_registers_base_2_make_unique_fm_operator_opl_registers_base_2_fm_engine_base_opl_registers_base_2_unsigned_int(this_, Ymfm_opl_h.opl_registers_base_2_operator_offset(opnum), fp + 4));
+            Memory_std.unique_ptr_fm_operator_opl_registers_base_2_op_assign(this_ + fm_engine_base_opl_registers_base_2.m_operator + opnum * unique_ptr_fm_operator_opl_registers_base_2.SIZEOF, Memory_std.unique_ptr_fm_operator_opl_registers_base_2_make_unique_fm_operator_opl_registers_base_2_fm_engine_base_opl_registers_base_2_unsigned_int(this_, st32a(fp + 8, Ymfm_opl_h.opl_registers_base_2_operator_offset(opnum)), fp + 12));
         }
         // do the initial operator assignment
         fm_engine_base_opl_registers_base_2_assign_operators(this_);
@@ -3628,11 +3628,11 @@ public final class Ymfm_fm_ipp {
         st32(ld32(this_ + fm_engine_base_opl_registers_base_3.m_intf) + ymfm_interface.m_engine, this_);
         // create the channels
         for (int chnum = 0; Integer.compareUnsigned(chnum, Ymfm_fm_h.fm_engine_base_opl_registers_base_3_CHANNELS) < 0; chnum++) {
-            Memory_std.unique_ptr_fm_channel_opl_registers_base_3_op_assign(this_ + fm_engine_base_opl_registers_base_3.m_channel + chnum * unique_ptr_fm_channel_opl_registers_base_3.SIZEOF, Memory_std.make_unique_fm_channel_opl_registers_base_3_fm_engine_base_opl_registers_base_3_unsigned_int(this_, Ymfm_opl_h.opl_registers_base_3_channel_offset(chnum), fp + 0));
+            Memory_std.unique_ptr_fm_channel_opl_registers_base_3_op_assign(this_ + fm_engine_base_opl_registers_base_3.m_channel + chnum * unique_ptr_fm_channel_opl_registers_base_3.SIZEOF, Memory_std.make_unique_fm_channel_opl_registers_base_3_fm_engine_base_opl_registers_base_3_unsigned_int(this_, st32a(fp + 0, Ymfm_opl_h.opl_registers_base_3_channel_offset(chnum)), fp + 4));
         }
         // create the operators
         for (int opnum = 0; Integer.compareUnsigned(opnum, Ymfm_fm_h.fm_engine_base_opl_registers_base_3_OPERATORS) < 0; opnum++) {
-            Memory_std.unique_ptr_fm_operator_opl_registers_base_3_op_assign(this_ + fm_engine_base_opl_registers_base_3.m_operator + opnum * unique_ptr_fm_operator_opl_registers_base_3.SIZEOF, Memory_std.unique_ptr_fm_operator_opl_registers_base_3_make_unique_fm_operator_opl_registers_base_3_fm_engine_base_opl_registers_base_3_unsigned_int(this_, Ymfm_opl_h.opl_registers_base_3_operator_offset(opnum), fp + 4));
+            Memory_std.unique_ptr_fm_operator_opl_registers_base_3_op_assign(this_ + fm_engine_base_opl_registers_base_3.m_operator + opnum * unique_ptr_fm_operator_opl_registers_base_3.SIZEOF, Memory_std.unique_ptr_fm_operator_opl_registers_base_3_make_unique_fm_operator_opl_registers_base_3_fm_engine_base_opl_registers_base_3_unsigned_int(this_, st32a(fp + 8, Ymfm_opl_h.opl_registers_base_3_operator_offset(opnum)), fp + 12));
         }
         // do the initial operator assignment
         fm_engine_base_opl_registers_base_3_assign_operators(this_);
@@ -4001,11 +4001,11 @@ public final class Ymfm_fm_ipp {
         st32(ld32(this_ + fm_engine_base_opl_registers_base_4.m_intf) + ymfm_interface.m_engine, this_);
         // create the channels
         for (int chnum = 0; Integer.compareUnsigned(chnum, Ymfm_fm_h.fm_engine_base_opl_registers_base_4_CHANNELS) < 0; chnum++) {
-            Memory_std.unique_ptr_fm_channel_opl_registers_base_4_op_assign(this_ + fm_engine_base_opl_registers_base_4.m_channel + chnum * unique_ptr_fm_channel_opl_registers_base_4.SIZEOF, Memory_std.make_unique_fm_channel_opl_registers_base_4_fm_engine_base_opl_registers_base_4_unsigned_int(this_, Ymfm_opl_h.opl_registers_base_4_channel_offset(chnum), fp + 0));
+            Memory_std.unique_ptr_fm_channel_opl_registers_base_4_op_assign(this_ + fm_engine_base_opl_registers_base_4.m_channel + chnum * unique_ptr_fm_channel_opl_registers_base_4.SIZEOF, Memory_std.make_unique_fm_channel_opl_registers_base_4_fm_engine_base_opl_registers_base_4_unsigned_int(this_, st32a(fp + 0, Ymfm_opl_h.opl_registers_base_4_channel_offset(chnum)), fp + 4));
         }
         // create the operators
         for (int opnum = 0; Integer.compareUnsigned(opnum, Ymfm_fm_h.fm_engine_base_opl_registers_base_4_OPERATORS) < 0; opnum++) {
-            Memory_std.unique_ptr_fm_operator_opl_registers_base_4_op_assign(this_ + fm_engine_base_opl_registers_base_4.m_operator + opnum * unique_ptr_fm_operator_opl_registers_base_4.SIZEOF, Memory_std.unique_ptr_fm_operator_opl_registers_base_4_make_unique_fm_operator_opl_registers_base_4_fm_engine_base_opl_registers_base_4_unsigned_int(this_, Ymfm_opl_h.opl_registers_base_4_operator_offset(opnum), fp + 4));
+            Memory_std.unique_ptr_fm_operator_opl_registers_base_4_op_assign(this_ + fm_engine_base_opl_registers_base_4.m_operator + opnum * unique_ptr_fm_operator_opl_registers_base_4.SIZEOF, Memory_std.unique_ptr_fm_operator_opl_registers_base_4_make_unique_fm_operator_opl_registers_base_4_fm_engine_base_opl_registers_base_4_unsigned_int(this_, st32a(fp + 8, Ymfm_opl_h.opl_registers_base_4_operator_offset(opnum)), fp + 12));
         }
         // do the initial operator assignment
         fm_engine_base_opl_registers_base_4_assign_operators(this_);
@@ -4347,11 +4347,11 @@ public final class Ymfm_fm_ipp {
         st32(ld32(this_ + fm_engine_base_opll_registers.m_intf) + ymfm_interface.m_engine, this_);
         // create the channels
         for (int chnum = 0; Integer.compareUnsigned(chnum, Ymfm_fm_h.fm_engine_base_opll_registers_CHANNELS) < 0; chnum++) {
-            Memory_std.unique_ptr_fm_channel_opll_registers_op_assign(this_ + fm_engine_base_opll_registers.m_channel + chnum * unique_ptr_fm_channel_opll_registers.SIZEOF, Memory_std.make_unique_fm_channel_opll_registers_fm_engine_base_opll_registers_unsigned_int(this_, Ymfm_opl_h.opll_registers_channel_offset(chnum), fp + 0));
+            Memory_std.unique_ptr_fm_channel_opll_registers_op_assign(this_ + fm_engine_base_opll_registers.m_channel + chnum * unique_ptr_fm_channel_opll_registers.SIZEOF, Memory_std.make_unique_fm_channel_opll_registers_fm_engine_base_opll_registers_unsigned_int(this_, st32a(fp + 0, Ymfm_opl_h.opll_registers_channel_offset(chnum)), fp + 4));
         }
         // create the operators
         for (int opnum = 0; Integer.compareUnsigned(opnum, Ymfm_fm_h.fm_engine_base_opll_registers_OPERATORS) < 0; opnum++) {
-            Memory_std.unique_ptr_fm_operator_opll_registers_op_assign(this_ + fm_engine_base_opll_registers.m_operator + opnum * unique_ptr_fm_operator_opll_registers.SIZEOF, Memory_std.unique_ptr_fm_operator_opll_registers_make_unique_fm_operator_opll_registers_fm_engine_base_opll_registers_unsigned_int(this_, Ymfm_opl_h.opll_registers_operator_offset(opnum), fp + 4));
+            Memory_std.unique_ptr_fm_operator_opll_registers_op_assign(this_ + fm_engine_base_opll_registers.m_operator + opnum * unique_ptr_fm_operator_opll_registers.SIZEOF, Memory_std.unique_ptr_fm_operator_opll_registers_make_unique_fm_operator_opll_registers_fm_engine_base_opll_registers_unsigned_int(this_, st32a(fp + 8, Ymfm_opl_h.opll_registers_operator_offset(opnum)), fp + 12));
         }
         // do the initial operator assignment
         fm_engine_base_opll_registers_assign_operators(this_);

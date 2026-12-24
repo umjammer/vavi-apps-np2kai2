@@ -1,0 +1,3 @@
+#pragma once
+#include <string.h>
+namespace std { struct string { char b[256]; string(){b[0]=0;} string(const char*s){ strncpy(b,s,255); b[255]=0; } const char*c_str() const {return b;} }; }

@@ -309,14 +309,14 @@ public final class Ymfm_pcm {
      * keyonoff - signal key on/off
      */
     public static void pcm_channel_keyonoff(int this_, int on) {
-        final int fp = enter(16);
+        final int fp = enter(64);
         // mark the key state as pending
         st8(this_ + pcm_channel.m_key_state, ldu8(this_ + pcm_channel.m_key_state) | (Ymfm_pcm_h.pcm_channel_KEY_PENDING | (on != 0 ? Ymfm_pcm_h.pcm_channel_KEY_PENDING_ON : 0)));
         // don't log masked channels
         if ((ldu8(this_ + pcm_channel.m_key_state) & (Ymfm_pcm_h.pcm_channel_KEY_PENDING_ON | Ymfm_pcm_h.pcm_channel_KEY_ON)) == Ymfm_pcm_h.pcm_channel_KEY_PENDING_ON && (Ymfm_h.debug_GLOBAL_PCM_CHANNEL_MASK >>> ld32(this_ + pcm_channel.m_choffs) & 1) != 0) {
-            Ymfm_h.debug_log_keyon_char_const_78_unsigned_int_const_unsigned_int_int_unsigned_int_unsigned_int_char_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int(s_0, this_ + pcm_channel.m_choffs, Ymfm_pcm_h.pcm_registers_ch_wave_table_num(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)), st32a(fp + 0, (byte) (Ymfm_pcm_h.pcm_registers_ch_octave(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) << 4) >> 4), Ymfm_pcm_h.pcm_registers_ch_fnumber(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)), Ymfm_pcm_h.pcm_registers_ch_total_level(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)), Ymfm_pcm_h.pcm_registers_ch_level_direct(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) != 0 ? st8a(fp + 4, '!') : st8a(fp + 8, '/'), Ymfm_pcm_h.pcm_registers_ch_attack_rate(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)), Ymfm_pcm_h.pcm_registers_ch_decay_rate(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)), Ymfm_pcm_h.pcm_registers_ch_sustain_rate(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)), Ymfm_pcm_h.pcm_registers_ch_release_rate(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)), Ymfm_pcm_h.pcm_registers_ch_sustain_level(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)));
+            Ymfm_h.debug_log_keyon_char_const_78_unsigned_int_const_unsigned_int_int_unsigned_int_unsigned_int_char_unsigned_int_unsigned_int_unsigned_int_unsigned_int_unsigned_int(s_0, this_ + pcm_channel.m_choffs, st32a(fp + 0, Ymfm_pcm_h.pcm_registers_ch_wave_table_num(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))), st32a(fp + 4, (byte) (Ymfm_pcm_h.pcm_registers_ch_octave(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) << 4) >> 4), st32a(fp + 8, Ymfm_pcm_h.pcm_registers_ch_fnumber(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))), st32a(fp + 12, Ymfm_pcm_h.pcm_registers_ch_total_level(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))), Ymfm_pcm_h.pcm_registers_ch_level_direct(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) != 0 ? st8a(fp + 16, '!') : st8a(fp + 20, '/'), st32a(fp + 24, Ymfm_pcm_h.pcm_registers_ch_attack_rate(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))), st32a(fp + 28, Ymfm_pcm_h.pcm_registers_ch_decay_rate(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))), st32a(fp + 32, Ymfm_pcm_h.pcm_registers_ch_sustain_rate(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))), st32a(fp + 36, Ymfm_pcm_h.pcm_registers_ch_release_rate(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))), st32a(fp + 40, Ymfm_pcm_h.pcm_registers_ch_sustain_level(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))));
             if (Ymfm_pcm_h.pcm_registers_ch_rate_correction(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) != 15) {
-                Ymfm_h.debug_log_keyon_char_const_7_unsigned_int(s_1, Ymfm_pcm_h.pcm_registers_ch_rate_correction(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)));
+                Ymfm_h.debug_log_keyon_char_const_7_unsigned_int(s_1, st32a(fp + 44, Ymfm_pcm_h.pcm_registers_ch_rate_correction(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))));
             }
             if (Ymfm_pcm_h.pcm_registers_ch_pseudo_reverb(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) != 0) {
                 Ymfm_h.debug_log_keyon_char_const_4_char_const_4(s_2, s_3);
@@ -326,16 +326,16 @@ public final class Ymfm_pcm {
             }
             if (Ymfm_pcm_h.pcm_registers_ch_vibrato(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) != 0 || Ymfm_pcm_h.pcm_registers_ch_am_depth(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) != 0) {
                 if (Ymfm_pcm_h.pcm_registers_ch_vibrato(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) != 0) {
-                    Ymfm_h.debug_log_keyon_char_const_8_unsigned_int(s_5, Ymfm_pcm_h.pcm_registers_ch_vibrato(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)));
+                    Ymfm_h.debug_log_keyon_char_const_8_unsigned_int(s_5, st32a(fp + 48, Ymfm_pcm_h.pcm_registers_ch_vibrato(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))));
                 }
                 if (Ymfm_pcm_h.pcm_registers_ch_am_depth(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)) != 0) {
-                    Ymfm_h.debug_log_keyon_char_const_7_unsigned_int(s_6, Ymfm_pcm_h.pcm_registers_ch_am_depth(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)));
+                    Ymfm_h.debug_log_keyon_char_const_7_unsigned_int(s_6, st32a(fp + 52, Ymfm_pcm_h.pcm_registers_ch_am_depth(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))));
                 }
-                Ymfm_h.debug_log_keyon_char_const_8_unsigned_int(s_7, Ymfm_pcm_h.pcm_registers_ch_lfo_speed(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs)));
+                Ymfm_h.debug_log_keyon_char_const_8_unsigned_int(s_7, st32a(fp + 56, Ymfm_pcm_h.pcm_registers_ch_lfo_speed(ld32(this_ + pcm_channel.m_regs), ld32(this_ + pcm_channel.m_choffs))));
             }
             Ymfm_h.debug_log_keyon_char_const_3_char_const_2(s_8, s_9);
         }
-        leave(fp + 16);
+        leave(fp + 64);
     }
 
     /**

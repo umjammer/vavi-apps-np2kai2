@@ -1,0 +1,8 @@
+#pragma once
+namespace std {
+template<class T> inline const T& max(const T&a,const T&b){ return a<b?b:a; }
+template<class T> inline const T& min(const T&a,const T&b){ return b<a?b:a; }
+template<class I,class N,class O> inline O copy_n(I f,N n,O r){ for(N i=0;i<n;i++) r[i]=f[i]; return r; } 
+template<class O,class N,class T> inline O fill_n(O r,N n,const T&v){ for(N i=0;i<n;i++) r[i]=v; return r+n; }
+inline int abs(int a){ return a<0?-a:a; }
+}

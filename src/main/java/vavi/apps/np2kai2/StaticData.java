@@ -88,6 +88,7 @@ final class StaticData {
         vavi.apps.np2kai2.generic.Cmver.init_();
         vavi.apps.np2kai2.generic.Dipswbmp_res.init_();
         vavi.apps.np2kai2.generic.Hostdrv.init_();
+        vavi.apps.np2kai2.generic.Hostdrv9x.init_();
         vavi.apps.np2kai2.generic.Hostdrvs.init_();
         vavi.apps.np2kai2.generic.Memdbg32.init_();
         vavi.apps.np2kai2.generic.Minifont_res.init_();

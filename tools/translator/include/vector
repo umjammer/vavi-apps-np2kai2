@@ -1,0 +1,7 @@
+#pragma once
+#include <stdlib.h>
+#include <string.h>
+namespace std {
+template<class T> struct vector { T*d; size_t n,c; vector():d(nullptr),n(0),c(0){} ~vector(){ if(d) free(d);} bool empty() const {return n==0;} size_t size() const {return n;} T&operator[](size_t i){return d[i];} T*data(){return d;}
+void reserve(size_t k){ if(k>c){ d=(T*)realloc(d,k*sizeof(T)); c=k; } } void resize(size_t k){ reserve(k); for(size_t i=n;i<k;i++) d[i]=T(); n=k; } void push_back(const T&v){ if(n==c) reserve(c?c*2:16); d[n++]=v; } T*begin(){return d;} T*end(){return d+n;} void insert(T*,const T*b,const T*e){ while(b!=e) push_back(*b++); } void clear(){n=0;} };
+}
